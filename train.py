@@ -25,7 +25,7 @@ def main():
     if args.semilla is not None:
         tf.keras.utils.set_random_seed(args.semilla)
     print(f"Configuración: APLICAR_EXIF={int(C.APLICAR_EXIF)} | BN_MOMENTUM_BACKBONE={C.BN_MOMENTUM_BACKBONE} "
-          f"(None = 0.999 de Keras) | semilla={args.semilla} | batch={args.batch} | lr={args.lr}")
+          f"(None = 0.999 de Keras) | MOSAICO_P={C.MOSAICO_P} | semilla={args.semilla} | batch={args.batch} | lr={args.lr}")
 
     gpus = tf.config.list_physical_devices("GPU")
     print(f"GPUs detectadas: {gpus}" if gpus else "AVISO: TensorFlow NO ve la GPU (entrenará en CPU)")

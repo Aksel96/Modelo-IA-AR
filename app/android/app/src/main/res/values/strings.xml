@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos tomados de app/recursos/textos_ui.json (aprobados). Etapa 1: solo los que usa la prueba de viabilidad. -->
+<resources>
+    <string name="app_nombre">Detector RA</string>
+    <string name="aviso_arcore">Esta aplicación usa Google Play Services para RA (ARCore), proporcionado por Google LLC y sujeto a la Política de Privacidad de Google.</string>
+
+    <string name="etapa1_titulo">Prueba de viabilidad: anclaje espacial</string>
+    <string name="etapa1_instruccion">Toca una superficie detectada para colocar el panel de prueba.</string>
+    <string name="boton_eliminar">Eliminar panel</string>
+    <string name="panel_prueba_colocado">Panel de prueba colocado. Muévete alrededor para comprobar que se mantiene en su sitio.</string>
+    <string name="panel_prueba_reemplazado">Panel de prueba reemplazado.</string>
+    <string name="panel_eliminado">Panel eliminado.</string>
+
+    <string name="buscando_superficies">Mueve el teléfono lentamente para reconocer el entorno.</string>
+    <string name="toque_fuera_superficie">Ese punto no es una superficie válida. Toca un plano detectado o una zona con textura.</string>
+    <string name="seguimiento_perdido">Se perdió el seguimiento del entorno. El panel se mostrará de nuevo al recuperarlo.</string>
+    <string name="seguimiento_recuperado">Seguimiento recuperado.</string>
+    <string name="causa_poca_luz">Hay muy poca luz. Ilumina mejor la escena.</string>
+    <string name="causa_movimiento">Te estás moviendo muy rápido. Mueve el teléfono más despacio.</string>
+    <string name="causa_sin_textura">La escena tiene poca textura. Apunta a superficies con detalles.</string>
+    <string name="causa_camara">La cámara no está disponible. Cierra otras apps que la usen.</string>
+    <string name="error_seguimiento">Ocurrió un error de seguimiento. Reinicia la sesión de RA.</string>
+    <string name="estado_ancla">Ancla: %1$s</string>
+    <string name="boton_prueba_offline">Prueba offline del modelo (etapa 2)</string>
+
+    <string name="etapa3_titulo">Detección en vivo (etapa 3)</string>
+    <string name="boton_iniciar">Iniciar reconocimiento</string>
+    <string name="boton_detener">Pausar reconocimiento</string>
+    <string name="contador">Objetos detectados: %1$d</string>
+    <string name="umbral_valor">Umbral de confianza: %1$d%%</string>
+    <string name="sin_detecciones">No se reconoce ningún objeto. Acércate, mejora la iluminación o cambia el ángulo.</string>
+    <string name="confianza_baja">Hay objetos con confianza menor al umbral (%1$d%%). Acércate o mejora la iluminación.</string>
+</resources>

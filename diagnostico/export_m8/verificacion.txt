@@ -1,0 +1,38 @@
+Exportación a TFLite del Run 8 (E7 mosaico) - verificación (27-nov-2026)
+
+1) Entrenamiento, archivado y exportación (ejecutados por el usuario en WSL2, TF 2.22.0-rc1 / Keras 3.16 nightly, un comando a la vez):
+   APLICAR_EXIF=1 BN_MOMENTUM_BACKBONE=0.99 MOSAICO_P=0.5 python train.py --epocas 150 --semilla 42
+       -> mejor val_loss 1.7278 en la época 95, parada en la 125
+   cp -n salida/best_model.keras archivo/best_m8.keras        -> SHA256 f64f27eb8ebfa9808edadf5e837e8c90cb223ae7237a786adfcca0a2efac9eb9 (idéntico a salida/)
+   cp -n salida/historial.csv archivo/historial_m8.csv
+   APLICAR_EXIF=1 python evaluate.py --modelo archivo/best_m8.keras --score 0.5   -> mAP 0.893 (archivo/evaluate_m8.txt)
+   python export_tflite.py --cuantizar                        -> salida/detector.tflite (3,180,240 bytes) + salida/labels.txt
+
+2) Archivos para la app (copiados a archivo/ por Claude sin sobrescribir, SHA256 idénticos a salida/):
+   archivo/detector_m8.tflite  SHA256 9014665eee4705506ce12840d969f4ea566b9925298f6d7e73674b82768db7ad  (3,180,240 bytes)
+   archivo/labels_m8.txt       idéntico a labels_m6.txt: fondo, boligrafo, laptop, libro, moneda, mouse
+
+3) Verificación (Claude, .venv de Windows: Python 3.10.11, TF 2.21.0, Keras 3.12.4, CPU; solo lectura):
+   APLICAR_EXIF=1 python -B diagnostico/export_m8/verificar_tflite.py
+   - Entrada [1, 256, 256, 3] float32; salidas StatefulPartitionedCall_1:1 [1, 2046, 6] (scores) y :0 [1, 2046, 4] (boxes)
+     -> mismo contrato y mismo orden que el m6 (identificar por shape).
+   - Comparación con Keras (313 imágenes de val): |Δ cajas| máx 0.0092, medio 0.000266; |Δ scores| máx 0.0375,
+     medio 0.000014; misma clase top-1 en el 99.9981 % de los anchors; softmax suma 1.
+   - mAP del .tflite (val, APLICAR_EXIF=1, score 0.5, IoU 0.5):
+       AP@0.5 boligrafo   : 0.548  (GT=250)
+       AP@0.5 laptop      : 0.997  (GT=58)
+       AP@0.5 libro       : 0.952  (GT=88)
+       AP@0.5 moneda      : 0.987  (GT=168)
+       AP@0.5 mouse       : 0.959  (GT=60)
+     Precision (score>=0.5): 0.915
+     Recall    (score>=0.5): 0.688
+     mAP@0.5: 0.889
+   APLICAR_EXIF=1 python -B diagnostico/export_m8/evaluar_m8_windows.py   (Keras, construir_ssd + load_weights)
+     -> boli 0.571, laptop 0.997, libro 0.952, moneda 0.987, mouse 0.959; P 0.923, R 0.691; mAP 0.893 (idéntico a WSL)
+   -> la caída de bolígrafo (0.571 -> 0.548) se debe a la cuantización dinámica, no al entorno. En el m6 la
+      cuantización no tuvo coste medible (0.552 -> 0.552).
+
+4) Comparación .tflite contra .tflite (lo que ejecuta la app):
+   m6: boli 0.552, laptop 0.995, libro 0.902, moneda 0.979, mouse 0.956; mAP 0.877
+   m8: boli 0.548, laptop 0.997, libro 0.952, moneda 0.987, mouse 0.959; mAP 0.889
+   Un run por condición; val solo tiene fotos de una clase y no mide los falsos positivos en escenas mixtas.

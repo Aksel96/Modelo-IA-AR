@@ -40,6 +40,15 @@ _bn_mom = os.environ.get("BN_MOMENTUM_BACKBONE", "").strip()
 BN_MOMENTUM_BACKBONE = float(_bn_mom) if _bn_mom else None
 assert BN_MOMENTUM_BACKBONE is None or 0.0 < BN_MOMENTUM_BACKBONE < 1.0, "BN_MOMENTUM_BACKBONE debe estar en (0, 1)"
 
+# ---------------------------------------------------------------- Mosaico (experimento E7)
+# Cada imagen del dataset contiene una sola clase: el modelo nunca ve clases juntas ni escenas variadas. Con
+# MOSAICO_P > 0, en entrenamiento cada muestra se combina (con esa probabilidad) con otras 3 imágenes al azar en una
+# cuadrícula 2x2 (cada una a la mitad de tamaño; cajas reescaladas y desplazadas). 0 = desactivado (legacy, Runs 1-7).
+# Se activa con la variable de entorno, p. ej. MOSAICO_P=0.5 python train.py. No afecta a validación ni evaluación.
+_mos = os.environ.get("MOSAICO_P", "").strip()
+MOSAICO_P = float(_mos) if _mos else 0.0
+assert 0.0 <= MOSAICO_P <= 1.0, "MOSAICO_P debe estar en [0, 1]"
+
 # ---------------------------------------------------------------- Anchors SSD
 # Tamaño de cada mapa de características (stride 16, 32, 64, 128, 256).
 FEATURE_MAPS = [IMG_SIZE // 16, IMG_SIZE // 32, IMG_SIZE // 64,

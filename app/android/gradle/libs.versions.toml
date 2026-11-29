@@ -1,0 +1,23 @@
+[versions]
+# Versiones consultadas en Maven el 2026-11-25. SceneView 4.74.0 exige compileSdk 37, AGP >= 9.4, Kotlin >= 2.3 y JVM 21.
+agp = "9.5.3"
+kotlin = "2.4.21"
+composeBom = "2026.09.00"   # el de SceneView 4.74; 2026.11.01 exige compileSdk 37.1
+activityCompose = "1.13.0"
+arsceneview = "4.74.0"
+litert = "2.4.0"
+exifinterface = "1.4.2"
+
+[libraries]
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+arsceneview = { group = "io.github.sceneview", name = "arsceneview", version.ref = "arsceneview" }
+litert = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "litert" }
+androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

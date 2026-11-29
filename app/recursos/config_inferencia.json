@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "nota": "Contrato del modelo y parámetros por defecto de la app. Fuente: diagnostico/export_m9/verificacion.txt y la bitácora del modelo §14.19-14.20. Modelos anteriores: detector_m8.tflite (9014665e…b7ad, Run 8) y detector_m6.tflite (634d3260…2f399f, Run 6).",
+  "modelo": {
+    "archivo": "detector_m9.tflite",
+    "sha256": "d1c5fea296b7dea48d8c91c0dcc6033bc4c96513c30212ac2d186db009ac8d4f",
+    "etiquetas": "labels_m9.txt",
+    "origen": "Run 9 (entrenado desde cero, EXIF=1, momentum BN 0.99, mosaico 2x2 p=0.5, 595 imágenes de fondo de COCO); mAP@0.5 del .tflite = 0.849 en la validación con fondos"
+  },
+  "entrada": {
+    "forma": [1, 256, 256, 3],
+    "tipo": "float32",
+    "rango": [0.0, 1.0],
+    "canales": "RGB",
+    "orientacion": "imagen orientada como la ve el usuario (aplicar la rotación de la cámara/pantalla)",
+    "redimension": "256x256 sin conservar proporción (bilineal)"
+  },
+  "salidas": {
+    "identificar_por": "shape (el orden en el .tflite es scores y luego boxes)",
+    "scores": { "forma": [1, 2046, 6], "indice_0": "fondo" },
+    "boxes": { "forma": [1, 2046, 4], "formato": "ymin, xmin, ymax, xmax normalizados a [0, 1]" }
+  },
+  "posprocesado": {
+    "umbral_score_defecto": 0.4,
+    "umbral_score_minimo": 0.2,
+    "umbral_score_maximo": 0.9,
+    "umbral_nms_iou": 0.45,
+    "nms": "por clase (1..5)",
+    "max_detecciones": 20
+  }
+}

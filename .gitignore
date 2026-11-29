@@ -9,7 +9,10 @@ data/*/images/*
 data/*/labels/*
 !data/*/images/.gitkeep
 !data/*/labels/.gitkeep
-# Dataset: se incluye completo para análisis
-# (se eliminó la exclusión de images y labels)
+# El dataset (imágenes y labels) NUNCA se sube al repositorio: se entrega aparte como .zip
 /Recursos
 repartir_recursos.py
+# Documentos de contexto del proyecto (privados, no se versionan)
+/RecursosMD/
+# Checkpoints que se conservan solo en local (decisión del usuario, 29-nov-2026: en git solo el último, best_m9.keras)
+/archivo/best_m8.keras

@@ -645,6 +645,220 @@ Cada checkpoint se recalibró con la bandera con la que se entrenó (`recalibrar
 
 **Limitaciones (heredadas de §14.13–14.14):** mAP medido en val (usado también para elegir checkpoint y LR), un solo run; bolígrafo es la clase débil (0.55); el rendimiento en condiciones reales de la app no se ha medido.
 
+### 14.16 Comportamiento en el mundo real y preparación de E7 (mosaico 2×2) (26-nov-2026; autorizado preparar, **no entrenar**)
+**Observaciones en la app** (Run 6, moto g34 5G; bitácora de la app):
+- Detecta bien objetos aislados y 2 a la vez.
+- Falsos positivos en escenas reales:
+  - "Moneda 57 %" sobre un mouse;
+  - "Bolígrafo" 65–71 % en las repisas de un mueble;
+  - según el usuario, la laptop del profesor se detectó como libro.
+- El mAP de val (0.877) no lo refleja, porque val sale de las mismas sesiones de fotos que train.
+
+**Diagnóstico** (hipótesis coherente con los datos, no demostrada):
+- Cada imagen del dataset contiene **una sola clase** [verificado, §5], así que el modelo nunca ve clases juntas y puede apoyarse en el fondo o el entorno típico de cada sesión.
+- **No hay imágenes sin objetos**: nunca aprende que un mueble o una repisa son fondo.
+- Una refactorización de la arquitectura ("kernel"/cabezas, anchors) no ataca estas causas. El usuario no sabe a qué se refería el profesor con "el kernel del SSD", así que no se toca la arquitectura.
+
+**Decisión del usuario:** probar primero el mosaico (Run 8). Si no basta, etiquetar más imágenes con varias clases y objetos no relevantes alrededor.
+
+**Cambio (un solo factor, reversible, desactivado por defecto):**
+- `config.MOSAICO_P`, leído de la variable de entorno `MOSAICO_P`: 0 si no se define (legacy, Runs 1–7); fuera de [0, 1] da `AssertionError`.
+- `data._mosaico`, solo en entrenamiento:
+  - con probabilidad `MOSAICO_P`, cada muestra ya cargada y aumentada (flip, zoom, brillo y contraste, como siempre) se combina con 3 "socias" al azar, también aumentadas, en una cuadrícula 2×2;
+  - cada imagen se reduce a 128×128 con `tf.image.resize` bilineal y las cajas pasan a centro·0.5 + desplazamiento y tamaño·0.5;
+  - se conservan **todas** las cajas. Si las 4 imágenes suman más de `MAX_CAJAS` (20) no se hace el mosaico, para que ningún objeto visible quede como fondo.
+- Las socias salen de un segundo `tf.data` (barajado, repetido) con el mismo cargador; `Dataset.zip` mantiene **el mismo número de muestras y de pasos por época** (69).
+- Validación y evaluación no cambian. `train.py` solo añade `MOSAICO_P` a la línea de configuración impresa.
+- Revertir: no definir la variable.
+- Coste: cada muestra carga 4 imágenes, así que las épocas serán más lentas (no medido).
+
+**Verificación (Windows/CPU; no entrena):**
+- `tests/test_mosaico.py`, **10 tests OK**:
+  - con p=0 la muestra no cambia;
+  - con p=1, los 4 cuadrantes están en su sitio y las cajas reescaladas y desplazadas coinciden con los valores calculados a mano;
+  - con 24 cajas no se hace el mosaico; con 20 sí, y se conservan las 20;
+  - la variable de entorno se lee bien (ausente o vacía = 0; se rechazan 1.5 y -0.1);
+  - un lote real con p=1 tiene la forma correcta y anchors positivos;
+  - el lote de validación es idéntico con p=0 y p=1;
+  - **con semilla 42 los pesos iniciales son idénticos con y sin mosaico** (comparable con el Run 6).
+- Suites completas: 15 + 16 + 12 + 10 = **53 tests OK**.
+- Revisión visual de 6 mosaicos reales del pipeline: las cajas encajan en su objeto y aparecen varias clases en la misma imagen.
+
+**Plan:**
+- **Run 8** = configuración del Run 6 + `MOSAICO_P=0.5`. Con 0.5, la mitad de las muestras conserva la distribución original, así que no se espera que el mAP de val caiga por desajuste de dominio.
+- Comando: `APLICAR_EXIF=1 BN_MOMENTUM_BACKBONE=0.99 MOSAICO_P=0.5 python train.py --epocas 150 --semilla 42`, ejecutado por el usuario en WSL2.
+- Archivar como `best_m8.keras` y `historial_m8.csv`.
+- Evaluar en val con `APLICAR_EXIF=1` frente al Run 6.
+- **Criterio principal**: el comportamiento en la app con escenas reales (laptop/libro, repisas, mouse/moneda). El mAP de val no mide esa mejora.
+
+### 14.17 Run 8 = E7 (mosaico 2×2, p=0.5): resultados y exportación (entrenado y evaluado por el usuario en WSL2, 26/27-nov-2026)
+
+**Verificación previa en WSL2:** `APLICAR_EXIF=1 python -B -m unittest tests.test_mosaico -v` → 10/10 OK con TF 2.22.0-rc1 (los `DeprecationWarning` de `gast` vienen de Python 3.14 y no afectan).
+
+**Entrenamiento** (`APLICAR_EXIF=1 BN_MOMENTUM_BACKBONE=0.99 MOSAICO_P=0.5 python train.py --epocas 150 --semilla 42`):
+- Configuración impresa: `APLICAR_EXIF=1 | BN_MOMENTUM_BACKBONE=0.99 | MOSAICO_P=0.5 | semilla=42 | batch=16 | lr=0.001`.
+- **Mejor `val_loss` 1.7278 en la época 95**; parada temprana en la 125. ≈ 34 s por época.
+- Al final, `loss` ≈ 1.30 y `val_loss` ≈ 1.74; el LR llegó a 1e-6 en la época 120.
+- La `val_loss` sí es comparable con la del Run 6 (1.9233), porque la validación es idéntica (sin mosaico, EXIF=1). Un solo run.
+- Archivos: `archivo/best_m8.keras` (SHA256 `f64f27eb8ebfa9808edadf5e837e8c90cb223ae7237a786adfcca0a2efac9eb9`, idéntico a `salida/`), `archivo/historial_m8.csv`, `archivo/evaluate_m8.txt`.
+
+**Evaluación** (`APLICAR_EXIF=1 python evaluate.py --modelo archivo/best_m8.keras --score 0.5`; Keras en WSL; Windows CPU da exactamente las mismas cifras):
+
+| | Run 6 | Run 8 | Δ |
+|---|---|---|---|
+| bolígrafo | 0.552 | 0.571 | +0.019 |
+| laptop | 0.995 | 0.997 | +0.002 |
+| libro | 0.901 | 0.952 | +0.051 |
+| moneda | 0.979 | 0.987 | +0.008 |
+| mouse | 0.956 | 0.959 | +0.003 |
+| Precisión / Recall (score ≥ 0.5) | 0.921 / 0.657 | 0.923 / 0.691 | +0.002 / +0.034 |
+| **mAP@0.5** | **0.877** | **0.893** | **+0.016** |
+
+**Lectura:**
+- **Hecho:** el mosaico no empeora ninguna clase en val.
+- **Hecho:** libro (+0.051) y recall (+0.034) superan el ruido de medida estimado (≈ ±0.01 mAP, ≈ ±0.02 por clase).
+- **No demostrado:** que se deba al mosaico y no a la variabilidad entre entrenamientos, que nunca se ha medido (un run por condición).
+- Val no contiene escenas mixtas, así que no mide el problema que motivó E7.
+
+**Exportación a TFLite** (detalle en `diagnostico/export_m8/verificacion.txt`):
+- `python export_tflite.py --cuantizar` en WSL → `archivo/detector_m8.tflite` (SHA256 `9014665eee4705506ce12840d969f4ea566b9925298f6d7e73674b82768db7ad`, 3,180,240 bytes) y `archivo/labels_m8.txt` (idéntico a `labels_m6.txt`).
+- Mismo contrato que el m6.
+- **mAP del `.tflite`: 0.889** (boli 0.548, laptop 0.997, libro 0.952, moneda 0.987, mouse 0.959; P 0.915, R 0.688).
+- La cuantización le cuesta 0.023 a bolígrafo; en el m6 no tuvo coste. Comparado `.tflite` con `.tflite`: m8 0.889 frente a m6 0.877, con bolígrafo igual (0.548 frente a 0.552).
+
+**Siguiente:** la app pasa a usar el m8 para probarlo en escenas reales (registrado en `app/BITACORA_APP.md`). El m6 sigue en `archivo/` como respaldo. El modelo definitivo depende de esa prueba.
+
+### 14.18 Prueba del m8 en la app e imágenes de fondo de COCO (29-nov-2026; autorizado descargar y preparar la revisión, **sin tocar `data/` ni el código**)
+
+**Prueba en la app (capturas del usuario, detalle en `app/BITACORA_APP.md`):**
+- El m8 sigue dando falsos positivos en escenas sin objetos de las clases: libro o laptop con cajas de casi todo el encuadre y confianza del 78 al 95 %.
+- Detectó un mouse solo como moneda (87 %).
+- El usuario confirma que en ninguna escena había una laptop.
+
+**Hipótesis:** el dataset no tiene ninguna imagen de fondo y laptop y libro suelen llenar la foto, así que el modelo nunca aprendió que "no hay nada" es una respuesta posible. Decisión del usuario: añadir unas 300 imágenes de fondo sin tomarlas el equipo.
+
+**Fuente: COCO 2017 train** (`diagnostico/fondo_coco/seleccionar_descargar.py`). Anotaciones y candidatas en `Recursos/coco/` y `Recursos/fondo_coco/`, fuera de git.
+- Criterio de selección:
+  - interior: al menos 2 anotaciones de furniture, electronic, appliance, kitchen o indoor;
+  - sin laptop, book, mouse ni personas;
+  - sin vehículos, animales, deportes ni exteriores.
+- Cumplen el criterio 1,131 imágenes "de escritorio" (con tv, keyboard, remote o cell phone) y 11,390 del resto. Con semilla 0 se descargaron 400 + 200 = **600 candidatas**; el manifiesto guarda la licencia CC y la URL de cada una.
+- COCO no anota bolígrafos ni monedas, así que hace falta revisión visual.
+
+**Falsos positivos medidos** (`diagnostico/fondo_coco/puntuar_y_hojas.py`: mismo cargador que el entrenamiento, `.tflite`, NMS por clase, score ≥ 0.5). Toda detección es falsa, porque son imágenes de fondo:
+
+| Modelo | Imágenes con al menos un FP (de 600) | FP totales | Primera detección: libro / laptop / mouse / moneda / bolígrafo |
+|---|---|---|---|
+| m6 | 501 (83.5 %) | 529 | 394 / 59 / 26 / 11 / 11 |
+| m8 | **539 (89.8 %)** | **652** | 420 / 58 / 32 / 20 / 9 |
+
+**Lectura:**
+- **Hecho:** los dos modelos detectan un objeto en casi toda escena de interior, sobre todo libro con cajas de toda la imagen y score ≈ 1.00. Esto confirma de forma cuantitativa lo que se vio en la app.
+- **Hecho:** el m8 tiene más falsos positivos que el m6 en estas imágenes.
+- **Hipótesis (no demostrada):** el mosaico llena cada muestra de objetos, así que el modelo espera ver alguno siempre.
+- El mAP de val (solo imágenes con objetos) no podía medir ninguna de estas dos cosas.
+
+**Revisión pendiente:**
+- Se generaron 13 hojas de contacto (`Recursos/fondo_coco/hojas/`), ordenadas de mayor a menor score falso.
+- El usuario marca las candidatas con un bolígrafo, una moneda, una laptop, un libro o un mouse visibles, o dudosas (p. ej. la nº 293, un iMac).
+- Después se eligen unas 300, se revisa que los scripts del dataset acepten el prefijo `fondo_`, y se reparten entre train y val. Esto requiere autorización.
+
+**Revisión e incorporación al dataset (autorizada por el usuario, 29-nov-2026):**
+- El usuario descartó 5 imágenes: las nº 185, 293 (iMac), 393, 409 y 545. Pidió añadir las **595 restantes** con la regla de reparto de siempre (7/9 a train, 2/9 a val).
+- `diagnostico/fondo_coco/preparar_reparto.py --descartar 185 293 393 409 545`:
+  - las renombra a `fondo_001…595.jpg`, en orden de id de COCO (independiente del score);
+  - las deja en `Recursos/fondo_coco/reparto/`;
+  - escribe `Recursos/fondo_coco/fondo_mapeo.csv` con el origen, la licencia CC y la URL de cada una (atribuciones para el zip de datos; fuera de git).
+- `python repartir_recursos.py --origen Recursos/fondo_coco/reparto --destino data` (copia, patrón 3-1/4-1) → **463 a train y 132 a val**, sin `.txt` (solo fondo).
+- `verificar_dataset.py`: train 1,560 imágenes (463 sin objetos), val 445 (132 sin objetos), mismas cajas por clase que antes; "Dataset OK". Git ignora las imágenes nuevas.
+
+**Línea base con la validación nueva** (`diagnostico/fondo_coco/linea_base_val_con_fondo.txt`; Windows CPU; las detecciones en fondos cuentan como FP):
+
+| | m6 | m8 |
+|---|---|---|
+| bolígrafo | 0.528 | 0.529 |
+| laptop | 0.966 | 0.947 |
+| libro | 0.549 | 0.550 |
+| moneda | 0.967 | 0.969 |
+| mouse | 0.870 | 0.875 |
+| Precisión / Recall (≥ 0.5) | 0.731 / 0.657 | 0.695 / 0.691 |
+| **mAP@0.5** | **0.776** | **0.774** |
+
+- Estas cifras no son comparables con las de la validación anterior.
+- Libro cae de ≈ 0.90–0.95 a 0.55 y la precisión de ≈ 0.92 a 0.70–0.73: ahora la métrica de validación sí refleja los falsos positivos que se ven en la app.
+
+### 14.19 Run 9 = Run 8 + imágenes de fondo de COCO (entrenado y evaluado por el usuario en WSL2, 29-nov-2026)
+
+**Entrenamiento** (`APLICAR_EXIF=1 BN_MOMENTUM_BACKBONE=0.99 MOSAICO_P=0.5 python train.py --epocas 150 --semilla 42`; respecto al Run 8 solo cambian los datos):
+- Configuración impresa confirmada. 98 pasos por época, ≈ 41 s.
+- **Mejor `val_loss` 4.4449 en la época 59**; parada en la 89.
+- Al final, `loss` ≈ 1.55–1.75 y `val_loss` entre 4.4 y 7.0, muy variable.
+- La `val_loss` no es comparable con la de runs anteriores, porque val cambió. Además, cada fondo de val aporta sus 10 negativos más difíciles: en `losses.py`, `n_neg = max(3·n_pos, 10)`. Por eso los fondos sí entrenan: cada imagen sin objetos penaliza sus 10 peores falsos positivos.
+- Archivos: `archivo/best_m9.keras` (SHA256 `713b6370f22da679d2eb5d0bb99cbeba39c08b7c54678c24419d3b67b6218d41`, idéntico a `salida/`), `archivo/historial_m9.csv`, `archivo/evaluate_m9.txt`.
+
+**Evaluación** (val nueva de 445 imágenes; m6/m8 = línea base de §14.18):
+
+| | m6 | m8 | **m9** |
+|---|---|---|---|
+| bolígrafo | 0.528 | 0.529 | 0.553 |
+| laptop | 0.966 | 0.947 | 0.979 |
+| libro | 0.549 | 0.550 | **0.876** |
+| moneda | 0.967 | 0.969 | 0.957 |
+| mouse | 0.870 | 0.875 | 0.885 |
+| Precisión (≥ 0.5) | 0.731 | 0.695 | **0.872** |
+| Recall (≥ 0.5) | 0.657 | 0.691 | 0.631 |
+| **mAP@0.5** | 0.776 | 0.774 | **0.850** |
+
+**Falsos positivos en los 132 fondos de val, que no se vieron en el entrenamiento** (Keras en Windows, score ≥ 0.5, NMS por clase 0.45):
+
+| | Imágenes con FP | FP totales | Primera detección |
+|---|---|---|---|
+| m6 | 108 / 132 | 116 | libro 81, laptop 13, … |
+| m8 | 113 / 132 | 153 | libro 84, laptop 13, … |
+| **m9** | **15 / 132** | **18** | mouse 5, libro 4, moneda 4, bolígrafo 1, laptop 1 |
+
+**Lectura:**
+- **Hecho:** con fondos, los falsos positivos en escenas sin objetos bajan de ≈ 85 % de las imágenes a 11 %. Libro, la clase que más los producía, sube de 0.55 a 0.876 de AP, y la precisión de 0.70 a 0.87.
+- **Hecho:** el recall baja un poco (0.691 → 0.631 frente al m8; −0.026 frente al m6) y moneda baja 0.012. Es el coste esperable de un modelo más conservador. Un solo run.
+- **Limitación:** los fondos de val vienen de COCO, la misma fuente que los de train. Falta comprobarlo en las escenas reales del teléfono.
+
+### 14.20 Run 9 exportado a TFLite y umbral de score (29-nov-2026)
+
+**Exportación** (`diagnostico/export_m9/verificacion.txt`):
+- `python export_tflite.py --cuantizar` en WSL → `archivo/detector_m9.tflite` (SHA256 `d1c5fea296b7dea48d8c91c0dcc6033bc4c96513c30212ac2d186db009ac8d4f`, 3,180,240 bytes) y `archivo/labels_m9.txt`.
+- Mismo contrato que el m6 y el m8. **mAP del `.tflite` 0.849**, frente a 0.850 de Keras: la cuantización casi no cuesta.
+- La app pasa a usar el m9 (`app/BITACORA_APP.md`).
+
+**Modelo más conservador:**
+- En las 5 imágenes de la prueba offline de la app, el m9 da score máximo de bolígrafo 0.46, mouse 0.48 y laptop 0.30. El m8 daba 0.88, 0.58 y 0.92. Con 0.5 no se detectan, aunque el AP (que no depende del umbral) siga alto.
+- Precisión, recall y fondos de val con FP del m9 según el umbral de score (Windows, `evaluate.evaluar`):
+
+| Umbral | Precisión | Recall | Fondos con FP (de 132) |
+|---|---|---|---|
+| 0.3 | 0.815 | 0.728 | 23 |
+| 0.4 | 0.848 | 0.686 | 19 |
+| 0.5 | 0.872 | 0.631 | 15 |
+
+- **Hecho:** con umbral 0.4, el m9 supera al m6 y al m8 a 0.5 en precisión (0.848 frente a 0.731/0.695) y su recall queda entre los dos (0.686 frente a 0.657/0.691). Con 0.3 los supera también en recall (0.728).
+- **Propuesta (sin aplicar):** bajar el umbral por defecto de la app de 0.5 a 0.4. Antes conviene probarlo con el slider en escenas reales.
+
+### 14.21 Decisión final: el Run 9 es el modelo de la app (decisión del usuario, 29-nov-2026)
+
+- **Modelo definitivo:** `archivo/detector_m9.tflite` + `labels_m9.txt`. No se harán más entrenamientos en esta etapa; el trabajo sigue en la app.
+- **Umbral de score por defecto de la app: 0.4**, aplicado. Con él, en val: precisión 0.848, recall 0.686, fondos con FP 19/132.
+- **Prueba en escenas reales** (15 capturas del usuario, detalle en `app/BITACORA_APP.md`):
+  - el m9 elimina las detecciones de libro/laptop de todo el encuadre y la confusión mouse → moneda;
+  - persisten **bolígrafo 76 % sobre la barra de tareas de un monitor** y **mouse 71 % en una escena de piso**.
+- **Limitaciones conocidas del modelo final** (para el reporte):
+  1. **Recall bajo en escenas reales distintas de las del dataset.** Los objetos reales suelen puntuar entre 0.2 y 0.5: libro cerrado sobre tela, mouse con LED en el escritorio, bolígrafos sobre un tapete oscuro, monedas sobre un tapete oscuro. En escenas limpias (mesa de madera) detecta bien. Hipótesis: poca variedad de escenas por clase (≈ 1,100 fotos, cada una de una sola clase) y entrenamiento desde cero.
+  2. **Cajas holgadas** en bolígrafos agrupados y en libros. Bolígrafo es la clase más débil (AP 0.553 en val).
+  3. **Falsos positivos residuales** en objetos delgados y horizontales (bolígrafo) y en escenas de piso (mouse).
+  4. **Evaluación:** un solo run por condición. Val se usó para elegir el checkpoint y el LR. Los fondos de val son de COCO, como los de train. No hay conjunto de prueba independiente (decisión del equipo).
+- **Mejoras posibles no realizadas:**
+  - etiquetar fotos de los 5 objetos en escenas variadas y con varias clases;
+  - fondos propios (fotogramas de video del entorno de uso);
+  - medir la variabilidad entre entrenamientos.
+
 ---
 
 ## Comandos para sacar los datos rápido

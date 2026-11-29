@@ -183,6 +183,41 @@ def _aumentar(img, gt):
     return tf.clip_by_value(img, 0.0, 1.0), gt
 
 
+def _mosaico(muestra, socios):
+    """E7: con probabilidad C.MOSAICO_P, mosaico 2x2 de la muestra y 3 socios (ya cargados y aumentados).
+
+    Cada imagen se reduce a la mitad (tf.image.resize bilineal) y ocupa un cuadrante: muestra arriba-izquierda,
+    socios arriba-derecha, abajo-izquierda y abajo-derecha. Cajas: centro*0.5 + desplazamiento, tamaño*0.5.
+    Se conservan TODAS las cajas válidas (ningún objeto visible queda como fondo); si en total son más de
+    C.MAX_CAJAS, no se hace el mosaico y se devuelve la muestra sin cambios.
+    """
+    img, gt = muestra
+    imgs, gts = socios                                              # [3,S,S,3], [3,M,5]
+    todas_g = tf.concat([gt[None], gts], axis=0)                    # [4,M,5]
+    n_validas = tf.reduce_sum(tf.cast(todas_g[..., 0] >= 0, tf.int32))
+
+    def hacer():
+        mitad = C.IMG_SIZE // 2
+        peq = tf.image.resize(tf.concat([img[None], imgs], axis=0), (mitad, mitad))
+        mos = tf.concat([tf.concat([peq[0], peq[1]], axis=1), tf.concat([peq[2], peq[3]], axis=1)], axis=0)
+        dx = tf.constant([0.0, 0.5, 0.0, 0.5])[:, None]
+        dy = tf.constant([0.0, 0.0, 0.5, 0.5])[:, None]
+        valido = todas_g[..., 0] >= 0
+        nuevas = tf.stack([todas_g[..., 0], todas_g[..., 1] * 0.5 + dx, todas_g[..., 2] * 0.5 + dy,
+                           todas_g[..., 3] * 0.5, todas_g[..., 4] * 0.5], axis=-1)
+        nuevas = tf.where(valido[..., None], nuevas, -1.0)
+        planas = tf.reshape(nuevas, (-1, 5))                        # [4M,5]
+        orden = tf.argsort(tf.cast(planas[:, 0] >= 0, tf.int32), direction="DESCENDING", stable=True)
+        planas = tf.gather(planas, orden)[: C.MAX_CAJAS]            # válidas primero (caben todas: n <= MAX)
+        return mos, planas
+
+    usar = (tf.random.uniform(()) < C.MOSAICO_P) & (n_validas <= C.MAX_CAJAS)
+    img_out, gt_out = tf.cond(usar, hacer, lambda: (img, gt))
+    img_out.set_shape((C.IMG_SIZE, C.IMG_SIZE, 3))
+    gt_out.set_shape((C.MAX_CAJAS, 5))
+    return img_out, gt_out
+
+
 # ------------------------------------------------------------ Asignación de anchors
 def _codificar_objetivos(img, gt):
     """Asigna cada anchor a un GT y devuelve y [A, 5] = (clase, dx, dy, dw, dh).
@@ -220,6 +255,12 @@ def construir_dataset(split, entrenamiento):
     ds = ds.map(lambda r, g, o: (_cargar_imagen(r, o), g), tf.data.AUTOTUNE)
     if entrenamiento:
         ds = ds.map(_aumentar, tf.data.AUTOTUNE)
+        if C.MOSAICO_P > 0:                                         # E7 (desactivado por defecto)
+            socios = (tf.data.Dataset.from_tensor_slices((rutas, gts, _orientaciones(rutas)))
+                      .shuffle(len(rutas), reshuffle_each_iteration=True).repeat()
+                      .map(lambda r, g, o: (_cargar_imagen(r, o), g), tf.data.AUTOTUNE)
+                      .map(_aumentar, tf.data.AUTOTUNE).batch(3))
+            ds = tf.data.Dataset.zip((ds, socios)).map(_mosaico, tf.data.AUTOTUNE)
     ds = ds.map(_codificar_objetivos, tf.data.AUTOTUNE)
     return ds.batch(C.BATCH_SIZE).prefetch(tf.data.AUTOTUNE)
 

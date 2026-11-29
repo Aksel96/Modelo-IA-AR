@@ -1,0 +1,10 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.cxx/
+# Imágenes de prueba del dataset (etapa 2): nunca se suben al repositorio
+app/src/debug/assets/pruebas/
