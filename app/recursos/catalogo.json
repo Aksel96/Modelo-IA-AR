@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "nota": "Catálogo descriptivo (requisito 3.8). La clave 'id' coincide con labels_m6.txt (índice de scores = posición en labels; 0 = fondo).",
+  "categorias": [
+    {
+      "id": "boligrafo",
+      "indice_modelo": 1,
+      "nombre": "Bolígrafo",
+      "descripcion": "El bolígrafo es un instrumento de escritura portátil que deposita tinta sobre el papel mediante una pequeña esfera giratoria situada en la punta. Es uno de los útiles más comunes en escuelas y oficinas por su bajo costo, su facilidad de uso y porque no necesita recargarse con frecuencia.",
+      "funcion_principal": "Escribir, firmar y tomar notas a mano sobre papel.",
+      "caracteristicas": [
+        "Punta con una esfera metálica que distribuye la tinta de forma uniforme.",
+        "Cuerpo cilíndrico, delgado y alargado, normalmente de plástico o metal.",
+        "Tinta de secado rápido; muchos modelos tienen tapa o mecanismo retráctil."
+      ]
+    },
+    {
+      "id": "laptop",
+      "indice_modelo": 2,
+      "nombre": "Laptop",
+      "descripcion": "La laptop o computadora portátil integra en un solo equipo plegable la pantalla, el teclado, el panel táctil y la batería. Permite trabajar, estudiar y comunicarse sin depender de un escritorio fijo, con capacidades similares a las de una computadora de escritorio y un consumo de energía menor.",
+      "funcion_principal": "Procesar información y ejecutar programas en cualquier lugar.",
+      "caracteristicas": [
+        "Diseño plegable con la pantalla y el teclado unidos por una bisagra.",
+        "Batería recargable que permite usarla varias horas sin conexión eléctrica.",
+        "Puertos y conectividad inalámbrica (wifi y Bluetooth) para periféricos y redes."
+      ]
+    },
+    {
+      "id": "libro",
+      "indice_modelo": 3,
+      "nombre": "Libro",
+      "descripcion": "El libro es un conjunto de hojas impresas, encuadernadas y protegidas por una cubierta, que reúne un texto sobre un tema determinado. Durante siglos ha sido el principal medio para conservar y transmitir conocimientos, historias e ideas, y sigue siendo una herramienta fundamental para el estudio y la lectura.",
+      "funcion_principal": "Conservar y transmitir información y conocimientos por escrito.",
+      "caracteristicas": [
+        "Páginas numeradas unidas por un lomo y protegidas por tapas.",
+        "Contiene texto y, con frecuencia, ilustraciones, tablas o gráficos.",
+        "Se identifica por su título, autor, editorial y número ISBN."
+      ]
+    },
+    {
+      "id": "moneda",
+      "indice_modelo": 4,
+      "nombre": "Moneda (peso mexicano)",
+      "descripcion": "La moneda mexicana es una pieza metálica emitida por el Banco de México y acuñada por la Casa de Moneda de México. En el anverso muestra el Escudo Nacional con la leyenda «Estados Unidos Mexicanos» y en el reverso su valor. Circulan monedas de centavos y de 1, 2, 5, 10 y 20 pesos.",
+      "funcion_principal": "Pagar cantidades pequeñas en efectivo en México.",
+      "caracteristicas": [
+        "Las de 1, 2, 5, 10 y 20 pesos son bimetálicas: un centro y un anillo de distinto color.",
+        "Indican su denominación con el signo $ y su año de acuñación.",
+        "En general, su tamaño aumenta con su valor, lo que ayuda a distinguirlas."
+      ]
+    },
+    {
+      "id": "mouse",
+      "indice_modelo": 5,
+      "nombre": "Mouse",
+      "descripcion": "El mouse o ratón es un dispositivo apuntador que se desliza sobre una superficie para mover el cursor en la pantalla de una computadora. Detecta su desplazamiento mediante un sensor óptico o láser y cuenta con botones y, por lo general, una rueda para hacer clic, seleccionar y desplazarse por los contenidos.",
+      "funcion_principal": "Controlar el cursor y seleccionar elementos en la interfaz gráfica.",
+      "caracteristicas": [
+        "Sensor óptico o láser que detecta el movimiento sobre la superficie.",
+        "Botones principal y secundario, y normalmente una rueda de desplazamiento.",
+        "Conexión por cable USB o inalámbrica (receptor USB o Bluetooth)."
+      ]
+    }
+  ]
+}

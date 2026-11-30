@@ -1,0 +1,16 @@
+Run 9 (fondos COCO + E7 mosaico: APLICAR_EXIF=1, BN_MOMENTUM_BACKBONE=0.99, MOSAICO_P=0.5, semilla 42) sin recalibrar - salida de evaluate.py
+Comando: APLICAR_EXIF=1 python evaluate.py --modelo archivo/best_m9.keras --score 0.5
+Modelo evaluado: archivo/best_m9.keras, SHA256 713b6370f22da679d2eb5d0bb99cbeba39c08b7c54678c24419d3b67b6218d41 (mejor val_loss 4.4449, época 59; parada en la 89)
+Configuración impresa por train.py: APLICAR_EXIF=1 | BN_MOMENTUM_BACKBONE=0.99 (None = 0.999 de Keras) | MOSAICO_P=0.5 | semilla=42 | batch=16 | lr=0.001
+Dataset: train 1,560 (463 fondos de COCO), val 445 (132 fondos). NO comparable con las evaluaciones de val anteriores al 29-nov-2026.
+Transcrito de la salida que pegó el usuario (ejecutada por el usuario en WSL2, TF 2.22.0-rc1, GPU); las líneas de log de TF/XLA se omiten.
+
+  AP@0.5 boligrafo   : 0.553  (GT=250)
+  AP@0.5 laptop      : 0.979  (GT=58)
+  AP@0.5 libro       : 0.876  (GT=88)
+  AP@0.5 moneda      : 0.957  (GT=168)
+  AP@0.5 mouse       : 0.885  (GT=60)
+
+Precision (score>=0.5): 0.872
+Recall    (score>=0.5): 0.631
+mAP@0.5: 0.850

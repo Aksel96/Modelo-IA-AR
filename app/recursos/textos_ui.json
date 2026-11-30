@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "nota": "Textos de la interfaz (req. 3.9) y mensajes de estado/error (req. 3.4, 3.6.8, 3.7, 3.9.8). En la etapa 1 se pasan a res/values/strings.xml de Android. Marcadores: {clase}, {confianza}, {umbral}, {ms}, {archivo}.",
+
+  "app": {
+    "nombre": "Detector RA",
+    "aviso_arcore": "Esta aplicación usa Google Play Services para RA (ARCore), proporcionado por Google LLC y sujeto a la Política de Privacidad de Google."
+  },
+
+  "inicio": {
+    "titulo": "Detector de objetos en realidad aumentada",
+    "instrucciones": "Apunta la cámara a los objetos. La app reconoce bolígrafos, laptops, libros, monedas y mouse. Toca un objeto detectado para ver su información y colócala en el espacio.",
+    "boton_iniciar": "Iniciar reconocimiento",
+    "boton_detener": "Pausar reconocimiento"
+  },
+
+  "deteccion": {
+    "etiqueta_caja": "{clase} {confianza}%",
+    "contador": "Objetos detectados: {n}",
+    "umbral_titulo": "Umbral de confianza",
+    "umbral_valor": "Mínimo: {umbral}%",
+    "seleccionado": "Seleccionado: {clase} ({confianza}%)",
+    "instruccion_seleccionar": "Toca un recuadro para seleccionar el objeto.",
+    "latencia": "Inferencia: {ms} ms"
+  },
+
+  "panel": {
+    "boton_colocar": "Colocar panel",
+    "boton_reemplazar": "Reemplazar panel",
+    "boton_eliminar": "Eliminar panel",
+    "titulo_funcion": "Función principal",
+    "titulo_caracteristicas": "Características",
+    "colocado": "Panel de {clase} colocado. Muévete alrededor para comprobar que se mantiene en su sitio.",
+    "eliminado": "Panel eliminado.",
+    "reemplazado": "Panel reemplazado por el de {clase}."
+  },
+
+  "evidencia": {
+    "boton_capturar": "Capturar evidencia",
+    "guardada": "Evidencia guardada: {archivo}",
+    "error_guardar": "No se pudo guardar la evidencia. Revisa el espacio disponible."
+  },
+
+  "mensajes": {
+    "sin_detecciones": "No se reconoce ningún objeto. Acércate, mejora la iluminación o cambia el ángulo.",
+    "confianza_baja": "Hay objetos con confianza menor al umbral ({umbral}%). Acércate o mejora la iluminación.",
+    "seleccion_perdida": "El objeto seleccionado ya no se detecta. Vuelve a apuntarlo o selecciona otro.",
+    "buscando_superficies": "Mueve el teléfono lentamente para reconocer el entorno.",
+    "sin_superficie": "No se encontró una superficie cerca del objeto. Toca una superficie cercana para colocar el panel.",
+    "toque_fuera_superficie": "Ese punto no es una superficie válida. Toca un plano detectado o una zona con textura.",
+    "seguimiento_perdido": "Se perdió el seguimiento del entorno. El panel se mostrará de nuevo al recuperarlo.",
+    "seguimiento_recuperado": "Seguimiento recuperado.",
+    "causa_poca_luz": "Hay muy poca luz. Ilumina mejor la escena.",
+    "causa_movimiento": "Te estás moviendo muy rápido. Mueve el teléfono más despacio.",
+    "causa_sin_textura": "La escena tiene poca textura. Apunta a superficies con detalles.",
+    "causa_camara": "La cámara no está disponible. Cierra otras apps que la usen.",
+    "error_seguimiento": "Ocurrió un error de seguimiento. Reinicia la sesión de RA."
+  },
+
+  "errores_inicio": {
+    "permiso_camara": "La app necesita permiso de cámara para reconocer objetos.",
+    "boton_permiso": "Conceder permiso",
+    "arcore_no_compatible": "Este dispositivo no es compatible con ARCore.",
+    "arcore_instalar": "Instala o actualiza Google Play Services para RA para continuar.",
+    "modelo_no_carga": "No se pudo cargar el modelo de detección. Reinstala la aplicación.",
+    "catalogo_no_carga": "No se pudo cargar el catálogo de información."
+  }
+}

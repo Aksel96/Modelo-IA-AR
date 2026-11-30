@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos tomados de app/recursos/textos_ui.json (aprobados). Etapa 1: solo los que usa la prueba de viabilidad. -->
+<resources>
+    <string name="app_nombre">Detector RA</string>
+    <string name="aviso_arcore">Esta aplicación usa Google Play Services para RA (ARCore), proporcionado por Google LLC y sujeto a la Política de Privacidad de Google.</string>
+
+    <string name="boton_eliminar">Eliminar panel</string>
+    <string name="panel_eliminado">Panel eliminado.</string>
+
+    <string name="buscando_superficies">Mueve el teléfono lentamente para reconocer el entorno.</string>
+    <string name="toque_fuera_superficie">Ese punto no es una superficie válida. Toca un plano detectado o una zona con textura.</string>
+    <string name="seguimiento_perdido">Se perdió el seguimiento del entorno. El panel se mostrará de nuevo al recuperarlo.</string>
+    <string name="seguimiento_recuperado">Seguimiento recuperado.</string>
+    <string name="causa_poca_luz">Hay muy poca luz. Ilumina mejor la escena.</string>
+    <string name="causa_movimiento">Te estás moviendo muy rápido. Mueve el teléfono más despacio.</string>
+    <string name="causa_sin_textura">La escena tiene poca textura. Apunta a superficies con detalles.</string>
+    <string name="causa_camara">La cámara no está disponible. Cierra otras apps que la usen.</string>
+    <string name="error_seguimiento">Ocurrió un error de seguimiento. Reinicia la sesión de RA.</string>
+    <string name="estado_ancla">Ancla: %1$s</string>
+
+    <string name="boton_iniciar">Iniciar reconocimiento</string>
+    <string name="boton_detener">Pausar reconocimiento</string>
+    <string name="contador">Objetos detectados: %1$d</string>
+    <string name="umbral_valor">Umbral de confianza: %1$d%%</string>
+    <string name="sin_detecciones">No se reconoce ningún objeto. Acércate, mejora la iluminación o cambia el ángulo.</string>
+    <string name="confianza_baja">Hay objetos con confianza menor al umbral (%1$d%%). Acércate o mejora la iluminación.</string>
+
+    <!-- Etapa 4: selección -> raycast -> ancla -> panel con la ficha (textos de textos_ui.json) -->
+    <string name="instruccion_seleccionar">Toca un recuadro para seleccionar el objeto.</string>
+    <string name="seleccionado">Seleccionado: %1$s (%2$d%%)</string>
+    <string name="sin_superficie">No se encontró una superficie cerca del objeto. Toca una superficie cercana para colocar el panel.</string>
+    <string name="panel_colocado">Panel de %1$s colocado. Muévete alrededor para comprobar que se mantiene en su sitio.</string>
+    <string name="panel_reemplazado">Panel reemplazado por el de %1$s.</string>
+    <string name="titulo_funcion">Función principal</string>
+    <string name="titulo_caracteristicas">Características</string>
+    <!-- Dato de evaluación (3.10 B): tiempo desde el toque de selección hasta crear el ancla del panel. -->
+    <string name="tiempo_colocacion">Selección → panel: %1$d ms</string>
+
+    <!-- Etapa 5: robustez y evidencias (textos de textos_ui.json, salvo los marcados como nuevos) -->
+    <string name="seleccion_perdida">El objeto seleccionado ya no se detecta. Vuelve a apuntarlo o selecciona otro.</string>
+    <string name="boton_capturar">Capturar evidencia</string>
+    <string name="evidencia_guardada">Evidencia guardada: %1$s</string>
+    <string name="error_guardar">No se pudo guardar la evidencia. Revisa el espacio disponible.</string>
+    <string name="sin_resultado_evidencia">Todavía no hay un fotograma analizado. Inicia el reconocimiento y espera un momento.</string> <!-- nuevo -->
+    <string name="panel_perdido">El ancla del panel se perdió definitivamente y el panel se eliminó. Selecciona el objeto de nuevo.</string> <!-- nuevo -->
+    <string name="modelo_no_carga">No se pudo cargar el modelo de detección. Reinstala la aplicación.</string>
+    <string name="catalogo_no_carga">No se pudo cargar el catálogo de información.</string>
+    <!-- nuevos: mostrar u ocultar la línea técnica (resolución, latencias, FPS) -->
+    <string name="boton_mostrar_tecnico">Mostrar datos técnicos</string>
+    <string name="boton_ocultar_tecnico">Ocultar datos técnicos</string>
+</resources>

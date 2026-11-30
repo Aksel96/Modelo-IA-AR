@@ -1,0 +1,23 @@
+Exportación a TFLite del Run 9 (fondos COCO + mosaico) - verificación (29-nov-2026)
+
+1) Entrenamiento, archivado y exportación (ejecutados por el usuario en WSL2, TF 2.22.0-rc1 / Keras 3.16 nightly):
+   APLICAR_EXIF=1 BN_MOMENTUM_BACKBONE=0.99 MOSAICO_P=0.5 python train.py --epocas 150 --semilla 42
+       -> dataset con 595 fondos de COCO; mejor val_loss 4.4449 en la época 59, parada en la 89
+   cp -n salida/best_model.keras archivo/best_m9.keras        -> SHA256 713b6370f22da679d2eb5d0bb99cbeba39c08b7c54678c24419d3b67b6218d41
+   cp -n salida/historial.csv archivo/historial_m9.csv
+   APLICAR_EXIF=1 python evaluate.py --modelo archivo/best_m9.keras --score 0.5   -> mAP 0.850 (archivo/evaluate_m9.txt)
+   python export_tflite.py --cuantizar                        -> salida/detector.tflite (3,180,240 bytes) + salida/labels.txt
+
+2) Archivos para la app (copiados a archivo/ por el asistente de IA sin sobrescribir, SHA256 idénticos a salida/):
+   archivo/detector_m9.tflite  SHA256 d1c5fea296b7dea48d8c91c0dcc6033bc4c96513c30212ac2d186db009ac8d4f  (3,180,240 bytes)
+   archivo/labels_m9.txt       idéntico a labels_m6/m8: fondo, boligrafo, laptop, libro, moneda, mouse
+
+3) Verificación (el asistente de IA, .venv de Windows: TF 2.21.0, Keras 3.12.4, CPU; solo lectura), val nueva de 445 imágenes (132 fondos):
+   APLICAR_EXIF=1 python -B diagnostico/export_m9/verificar_tflite.py
+   - Mismo contrato: entrada [1,256,256,3] float32; salidas :1 [1,2046,6] scores y :0 [1,2046,4] boxes (identificar por shape).
+   - Frente a Keras: |Δ cajas| máx 0.0107, medio 0.000261; |Δ scores| máx 0.0554, medio 0.000018;
+     misma clase top-1 en el 99.9982 % de los anchors; softmax suma 1.
+   - mAP del .tflite: boli 0.549, laptop 0.979, libro 0.876, moneda 0.958, mouse 0.883; P 0.875, R 0.630; mAP 0.849
+   APLICAR_EXIF=1 python -B diagnostico/export_m9/evaluar_m9_windows.py   (Keras)
+     -> boli 0.553, laptop 0.979, libro 0.876, moneda 0.957, mouse 0.885; P 0.872, R 0.631; mAP 0.850 (idéntico a WSL)
+   -> la cuantización cuesta 0.001 de mAP (0.004 en bolígrafo).

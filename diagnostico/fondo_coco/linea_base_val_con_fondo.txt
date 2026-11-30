@@ -1,0 +1,20 @@
+Línea base con la validación nueva (313 imágenes con objetos + 132 de fondo de COCO = 445) - 29-nov-2026
+Ejecutado por el asistente de IA en el .venv de Windows (CPU), APLICAR_EXIF=1, con evaluate.evaluar sin modificar
+(construir_ssd + load_weights; en el dataset anterior reproduce exactamente las cifras de WSL):
+  APLICAR_EXIF=1 python -B diagnostico/export_m6/evaluar_m6_windows.py
+  APLICAR_EXIF=1 python -B diagnostico/export_m8/evaluar_m8_windows.py
+Las detecciones en imágenes de fondo cuentan como falsos positivos en el AP y en la precisión. Estas cifras NO son
+comparables con las de la validación anterior (0.877 / 0.893), porque el conjunto cambió.
+
+                     m6 (Run 6)   m8 (Run 8)   (val anterior: m6 / m8)
+  AP@0.5 boligrafo :   0.528        0.529        0.552 / 0.571
+  AP@0.5 laptop    :   0.966        0.947        0.995 / 0.997
+  AP@0.5 libro     :   0.549        0.550        0.901 / 0.952
+  AP@0.5 moneda    :   0.967        0.969        0.979 / 0.987
+  AP@0.5 mouse     :   0.870        0.875        0.956 / 0.959
+  Precision (>=0.5):   0.731        0.695        0.921 / 0.923
+  Recall    (>=0.5):   0.657        0.691        0.657 / 0.691
+  mAP@0.5          :   0.776        0.774        0.877 / 0.893
+
+Lectura: el recall no cambia (los objetos son los mismos); la precisión y el AP de libro caen por los falsos positivos
+en las imágenes de fondo. Con esta validación, m6 y m8 quedan empatados en mAP y el m8 tiene menos precisión.

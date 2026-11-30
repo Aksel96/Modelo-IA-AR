@@ -1,0 +1,15 @@
+Run 8 (E7 mosaico: APLICAR_EXIF=1, BN_MOMENTUM_BACKBONE=0.99, MOSAICO_P=0.5, semilla 42) sin recalibrar - salida de evaluate.py
+Comando: APLICAR_EXIF=1 python evaluate.py --modelo archivo/best_m8.keras --score 0.5
+Modelo evaluado: archivo/best_m8.keras, SHA256 f64f27eb8ebfa9808edadf5e837e8c90cb223ae7237a786adfcca0a2efac9eb9 (mejor val_loss 1.7278, época 95; parada en la 125)
+Configuración impresa por train.py: APLICAR_EXIF=1 | BN_MOMENTUM_BACKBONE=0.99 (None = 0.999 de Keras) | MOSAICO_P=0.5 | semilla=42 | batch=16 | lr=0.001
+Transcrito de la salida que pegó el usuario (ejecutada por el usuario en WSL2, TF 2.22.0-rc1, GPU); las líneas de log de TF/XLA se omiten.
+
+  AP@0.5 boligrafo   : 0.571  (GT=250)
+  AP@0.5 laptop      : 0.997  (GT=58)
+  AP@0.5 libro       : 0.952  (GT=88)
+  AP@0.5 moneda      : 0.987  (GT=168)
+  AP@0.5 mouse       : 0.959  (GT=60)
+
+Precision (score>=0.5): 0.923
+Recall    (score>=0.5): 0.691
+mAP@0.5: 0.893
