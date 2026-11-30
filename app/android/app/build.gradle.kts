@@ -14,8 +14,8 @@ android {
         applicationId = "com.detectorra.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1-etapa1"
+        versionCode = 2
+        versionName = "1.0"
     }
 
     buildTypes {
@@ -47,7 +47,6 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.arsceneview)
     implementation(libs.litert)
-    implementation(libs.androidx.exifinterface)
 }
 
 // El modelo y los recursos se copian desde su ubicación única en el repositorio (sin duplicarlos en git):

@@ -2,7 +2,7 @@
 
 Registro del desarrollo de la aplicación móvil que usa el detector. Es independiente de `BITACORA_REENTRENAMIENTO.md`, que documenta solo el modelo; aquí no se registran entrenamientos ni experimentos del modelo.
 
-**Responsable del desarrollo:** Claude, con revisión y aprobación del usuario antes de aplicar cada cambio.
+**Responsable del desarrollo:** el asistente de IA (ver `DeclaracionUsoIA.md`), con revisión y aprobación del usuario antes de aplicar cada cambio.
 **Convención:** cada entrada lleva fecha, qué se hizo, por qué, qué se verificó y qué queda pendiente. Se distinguen hechos verificados de supuestos.
 
 ## Insumos del modelo (fijos; vienen del repositorio del modelo)
@@ -262,3 +262,119 @@ Registro del desarrollo de la aplicación móvil que usa el detector. Es indepen
 - Cambio: `config_inferencia.json`, `umbral_score_defecto` de 0.5 a 0.4. El slider y la detección lo leen de ahí, sin cambios de código. Referencia offline regenerada con 0.4: bolígrafo 0.46 y 0.44, libro 0.95, 5 monedas, mouse 0.48, laptop sin detección (0.30).
 - **Verificado**: `assembleDebug` BUILD SUCCESSFUL; el `config_inferencia.json` del APK tiene `umbral_score_defecto: 0.4` y `detector_m9.tflite`.
 - `PLAN_DESARROLLO.md` actualizado (modelo m9, umbral 0.4).
+
+### 2026-11-29: etapa 4, selección → raycast → ancla → panel con la ficha (aprobada por el usuario)
+- **Selección**: tocar dentro de un recuadro selecciona ese objeto (si hay varios encimados, el más pequeño). Se muestra "Seleccionado: {clase} ({confianza}%)". Tocar fuera de los recuadros muestra la instrucción de seleccionar. El cubo de prueba de la etapa 1 deja de colocarse con un toque libre.
+- **Asociación detección → posición (req. 3.1.5)**: `raycastCaja` hace `frame.hitTest` en el centro de la caja y, si no encuentra superficie, en puntos más bajos de la caja (75 % y 92 % de su alto, donde la base del objeto suele tocar la mesa) y a los lados. Acepta un plano (dentro de su polígono), un `DepthPoint` (Depth API) o un punto con normal estimada. Si nada responde: mensaje "sin superficie", y el siguiente toque sobre una superficie coloca el panel de la clase pendiente (req. 3.7).
+- **Panel**:
+  - Nuevo `Panel.kt`: `leerCatalogo` lee la ficha completa y `dibujarFicha` la dibuja como bitmap de 900 px de ancho (cabecera del color de la clase, descripción, función principal, características con viñetas; textos de `textos_ui.json`).
+  - En la escena: `AnchorNode` con una marca de 1.5 cm en el punto anclado y un `BillboardNode` de SceneView de 0.28 m de ancho, 5 cm por encima de la marca. La posición de la cámara de ARCore orienta el panel siempre hacia la cámara.
+  - Un solo panel: uno nuevo reemplaza al anterior. "Eliminar panel" lo quita.
+- **Medición (para 3.10 B)**: la línea del ancla muestra "Selección → panel: N ms", desde el toque de selección hasta crear el ancla. Si hubo que tocar una superficie, incluye el tiempo de espera del usuario.
+- **Interfaz**: las etiquetas de las cajas ya no quedan bajo el recuadro de información. Si no caben encima de la caja, se dibujan dentro, y no se salen por los lados.
+- Textos nuevos en `strings.xml`, tomados de los aprobados en `textos_ui.json` (seleccionado, instrucción, sin superficie, panel colocado/reemplazado, títulos de la ficha). Únicos textos nuevos: el título "Detector RA (etapa 4)" y el dato de tiempo.
+- **Verificado**: `assembleDebug` BUILD SUCCESSFUL, sin errores ni avisos en el código Kotlin. **Pendiente**: prueba en el moto g34 5G (el panel permanece en su sitio al cambiar de punto de vista, se lee y mira a la cámara, reemplazo y eliminación, caso sin superficie).
+
+### 2026-11-29: etapa 4, prueba en el dispositivo y panel 30 % más pequeño
+- **Prueba del usuario** (4 capturas, 17:29–17:30, en `Recursos/`):
+  - selección de un bolígrafo (53 %) → panel colocado al instante ("Selección → panel: 3 ms", raycast sobre el plano de la mesa);
+  - el panel queda anclado y orientado hacia la cámara, y se lee bien;
+  - la etiqueta de la caja ya no queda tapada.
+- **Problema**: el panel era demasiado grande para objetos pequeños. Con el bolígrafo había que alejarse mucho para verlo completo, y al alejarse se pierde la caja (el panel sigue en su ancla, como se espera).
+- **Cambio** (pedido por el usuario): panel reducido un 30 %, con el ancho de 0.28 a 0.196 m y la elevación de 0.05 a 0.035 m. La resolución del bitmap no cambia (900 px), así que la nitidez no empeora.
+- **Verificado**: `assembleDebug` BUILD SUCCESSFUL. Pendiente: confirmación en el dispositivo.
+- Observado de paso, para el análisis de errores: Libro 81 % con una caja de todo el encuadre sobre una cobija con herramientas (FP residual del m9).
+
+### 2026-11-29: etapa 4 cerrada y etapa 5 (robustez y evidencias)
+- **Etapa 4 cerrada** por el usuario. Panel de 0.196 m confirmado en el dispositivo (capturas de las 17:38–17:40). Se reemplaza el panel ("Panel reemplazado por el de Bolígrafo", 58 ms) y se elimina; el caso sin superficie lo probó el usuario en vivo, sin capturas.
+- Observación: con el recuadro de información grande, el panel 3D queda en parte detrás de él.
+- **Etapa 5, cambios**:
+  1. **Pérdida y recuperación del seguimiento (req. 3.6)**:
+     - si la cámara deja de rastrear después de haber rastreado, se muestra "Se perdió el seguimiento… el panel se mostrará de nuevo al recuperarlo" (o "Mueve el teléfono…" si no hay panel);
+     - al recuperarlo se muestra "Seguimiento recuperado" durante 3 s.
+     - Corrección: `onTrackingFailureChanged` con `NONE` dejaba fijo "Seguimiento recuperado"; ahora `NONE` equivale a sin fallo.
+  2. **Ancla perdida definitivamente**: si el ancla pasa a `STOPPED`, se quita el panel y se avisa (texto nuevo `panel_perdido`).
+  3. **Objeto seleccionado perdido**: si la clase seleccionada no aparece en las detecciones durante 2 s, se muestra "El objeto seleccionado ya no se detecta…". El panel sigue anclado.
+  4. **Errores de carga**: si el modelo o el catálogo no cargan, se muestra una pantalla con el mensaje aprobado y el detalle técnico, en lugar de cerrar la app.
+  5. **Botón "Capturar evidencia"** (decisión de diseño del 25-nov), en el nuevo `Evidencia.kt`:
+     - guarda como PNG el último fotograma analizado, orientado como lo vio el modelo (1080×1920);
+     - dibuja cajas sólidas para las detecciones sobre el umbral y discontinuas grises para las que van del umbral mínimo (0.2) al umbral;
+     - añade una franja con fecha, SHA del modelo, umbral, latencias, FPS, detecciones sobre y bajo el umbral, panel, estado del ancla y tiempo selección → panel;
+     - destino: `Imágenes/DetectorRA/evidencia_AAAAMMDD_HHMMSS.png` (MediaStore, sin permisos en Android 10+);
+     - no incluye el panel 3D ni la interfaz. Para eso siguen sirviendo las capturas de pantalla del sistema.
+- Otros: colores por clase centralizados en `colorClase`; se quitó `nombresCatalogo` (los nombres salen del catálogo ya cargado); `ResultadoVivo` conserva su fotograma.
+- Permiso de cámara e instalación de ARCore: los gestiona SceneView/ARCore (funcionaba desde la etapa 1). Sin cambios.
+- **Verificado**: `assembleDebug` BUILD SUCCESSFUL, sin errores ni avisos en el código Kotlin. **Pendiente**: prueba en el dispositivo.
+
+### 2026-11-29: prueba de la etapa 5, botón de datos técnicos y retirada de la prueba offline
+- **Prueba de la etapa 5** (6 capturas y una evidencia, 17:53–17:55, en `Recursos/`):
+  - **Evidencia** (`evidencia_20261129_175336.png`, 1080×1920 más la franja): fotograma orientado con las cajas bajo el umbral (Bolígrafo 25 % y Libro 25 %, discontinuas, sobre la cobija y sobre las pinzas) y la franja de datos correcta (modelo d1c5fea2, umbral 40 %, latencias, 7.6 FPS, panel de moneda, ancla TRACKING, selección → panel 14 ms). Error para el análisis: en ese fotograma no se detectan con ≥ 0.4 ni el libro ni las dos monedas que hay sobre la mesa.
+  - Mensajes: "Seguimiento recuperado", "El objeto seleccionado ya no se detecta…", "Evidencia guardada: Imágenes/DetectorRA/…".
+  - Paneles de moneda y bolígrafo colocados (0–14 ms) y estables al moverse.
+  - En una captura con la cámara casi cenital solo se ve la marca del ancla sobre la moneda, no el panel. Probablemente queda fuera del encuadre (está por encima del objeto); no se verificó.
+- **Cambios pedidos por el usuario**:
+  1. **Botón "Ocultar/Mostrar datos técnicos"**: oculta la línea de resolución, latencias y FPS y la del ancla (estado y selección → panel). Visible por defecto. Textos nuevos `boton_mostrar_tecnico` y `boton_ocultar_tecnico`.
+  2. **Retirada de la prueba offline (etapa 2)**, que ya cumplió su función:
+     - se eliminaron `PruebaOffline.kt`, `Imagenes.kt` (solo la usaba la prueba), `app/herramientas/referencia_offline.py` y `src/debug/assets/pruebas/`, que tenía copias de 5 imágenes del dataset y ya no entran en el APK;
+     - se eliminaron también las funciones de `Detector` solo para la prueba (`preprocesar`, `entradaActual`, `detectar`), la dependencia `androidx.exifinterface` y el texto del botón;
+     - la verificación de la etapa 2 queda registrada arriba en esta bitácora y el código está en el commit `5e5579a`.
+- **Verificado**: `clean assembleDebug` BUILD SUCCESSFUL, sin errores ni avisos en el código Kotlin. El APK solo contiene el modelo, las etiquetas, el catálogo, la configuración y los recursos de SceneView: ninguna imagen del dataset. Tamaño: 72.4 MB (antes 84.6 MB).
+
+### 2026-11-29: etapa 5 cerrada; etapa 6 (evaluación de la RA, 3.10 B) preparada
+- **Etapa 5 cerrada** por el usuario: el botón de datos técnicos funciona y la app arranca bien sin la prueba offline.
+- **Medición de latencia para 3.10 B.6**:
+  - `AnalizadorEnVivo` guarda las últimas 100 inferencias (`MAX_HISTORIAL`, ≈ 12–15 s) y calcula media, mediana y p95 de la conversión, la inferencia y el total, más los FPS medios (`resumenLatencias`);
+  - la franja de la evidencia añade una línea con esas estadísticas.
+  - Verificado: `assembleDebug` BUILD SUCCESSFUL, sin errores ni avisos en el código Kotlin.
+- **Protocolo de pruebas**: `app/PRUEBAS_RA.md`.
+  - 12 pruebas: 5 favorables y 7 difíciles. Cubren los 7 puntos de 3.10 B: anclaje, permanencia, recuperación, selección/eliminación, 2 objetos, latencia, selección → panel.
+  - Evidencias en `Recursos/pruebas_etapa6/Pxx/`, con tabla de resultados a completar.
+  - La laptop no se prueba: el equipo no tiene una.
+- **Pendiente**: ejecución por el usuario.
+
+### 2026-11-29: etapa 6, primera ronda de pruebas (P01–P07, P10, P12)
+- Evidencias en `Recursos/pruebas_etapa6/` (21:24–21:38): 15 capturas, una evidencia (P05) y notas en P06, P07 y P10. Tabla y resumen provisional en `app/PRUEBAS_RA.md`.
+- **Cumplen**: P01, P02, P03, P04, P06 y P12.
+- **Cumplen en parte**: P05 (4.4 FPS frente a ≈ 8 esperados), P07 (no hay registro del mensaje de movimiento rápido) y P10 (el panel se mantuvo solo en 1 de 3 intentos a distancia).
+- **Pendientes, sin evidencias**: P08 (poca luz), P09 (superficie lisa) y P11 (distractores).
+- **Mediciones**:
+  - inferencia 155 / 169 / 236 ms (media / mediana / p95 de 100), total 210 / 216 / 319 ms;
+  - selección → panel ≤ 10 ms en las 6 colocaciones;
+  - la latencia instantánea varió entre 36 y 565 ms. **Hipótesis, no verificada**: ahorro de batería o limitación térmica (la batería aparece en rojo en las capturas).
+- **Errores observados**: Libro 59 % con una caja que ocupa todo el encuadre (P12, falso positivo conocido); en P10, el panel se desplazó muy lejos en un intento.
+- Observación de protocolo: P03 y P04 tienen la misma captura, y P06 y P10 comparten una. Según el usuario, ningún objeto ni escena es del dataset: el libro, el bolígrafo y las monedas son otros ejemplares (las monedas, de las mismas denominaciones que se usaron en el entrenamiento), y el tablero no aparece en el dataset.
+
+### 2026-11-29: etapa 6, segunda ronda (P08, P09, P11)
+- Evidencias de 22:30–22:41: 8 capturas, sin notas. P05 no se repitió.
+- **P08 (poca luz), parcial**:
+  - la detección es intermitente: hay fotogramas con 0 objetos, otros con Moneda 75 % y Bolígrafo 53 %, y otros con solo Moneda 49 %;
+  - no apareció el aviso de poca luz y no se intentó anclar.
+- **P09 (vidrio brillante), parcial**:
+  - Moneda 71 %, que baja del umbral cuando hay reflejo;
+  - ARCore sí encontró superficie en el vidrio, así que no se mostró el mensaje "sin superficie";
+  - no hay captura de un panel colocado.
+- **P11 (distractores), parcial**:
+  - Moneda 91 % y 97 %;
+  - un falso positivo de Moneda 46 % sobre una mancha blanca;
+  - el bolígrafo rojo y negro no se detecta;
+  - el teclado y la memoria USB no generan falsos positivos.
+- **FPS**: en esta ronda la batería ya no aparece en rojo y hay lecturas de 8.1–9.2 FPS. Esto es coherente con la hipótesis del ahorro de batería, pero no la demuestra, porque P05 no se repitió.
+- **Etapa 6 completa**: 6 pruebas cumplen y 6 cumplen en parte. Tabla y resumen en `app/PRUEBAS_RA.md`.
+
+### 2026-11-29: etapa 7 (entrega)
+- **App**:
+  - el título de la pantalla pasa de "Detector RA (etapa 5)" a "Detector RA" (`app_nombre`);
+  - se eliminaron 6 textos de etapas anteriores que ya no se usaban (`etapa1_*`, `panel_prueba_*`, `etapa3_titulo`, `etapa4_titulo`; `etapa5_titulo` se sustituyó);
+  - versión: `versionName` 1.0, `versionCode` 2.
+- **Documentos**:
+  - `app/README.md` (nuevo): requisitos de hardware, instalación del APK, compilación, uso, arquitectura y limitaciones;
+  - `app/recursos/LICENCIAS_Y_ATRIBUCIONES.md`, versión final:
+    - modelo m9;
+    - atribución de COCO 2017 con el reparto de licencias de las 595 imágenes de fondo (de `fondo_mapeo.csv`);
+    - versiones fijadas de las bibliotecas;
+    - se corrigió la mención a una pantalla "Acerca de", que no existe.
+- **APK**:
+  - `clean assembleDebug` BUILD SUCCESSFUL;
+  - copia en `Recursos/entrega/DetectorRA-1.0.apk` (fuera de git), 69 MB, SHA256 `05f702a2243b4347b92fa8dd6ba9631593198a8f987330e5b4f84575f3121fef`;
+  - *assets*: solo `detector_m9.tflite`, `labels_m9.txt`, `catalogo.json` y `config_inferencia.json`.
+- **Pendiente**: que el usuario instale y pruebe este APK, y el commit cuando lo indique.

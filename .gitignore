@@ -11,8 +11,12 @@ data/*/labels/*
 !data/*/labels/.gitkeep
 # El dataset (imágenes y labels) NUNCA se sube al repositorio: se entrega aparte como .zip
 /Recursos
-repartir_recursos.py
-# Documentos de contexto del proyecto (privados, no se versionan)
+# Metadatos de las imágenes de fondo de COCO (licencias y URL): viajan en el .zip de data/, no en git
+/data/*.csv
+# Documentos de contexto del proyecto y guías de referencia personales (privados, no se versionan)
 /RecursosMD/
+# Contexto del asistente de IA (no se versiona; el uso de IA se declara en DeclaracionUsoIA.md)
+/CLAUDE.md
+/.claude/
 # Checkpoints que se conservan solo en local (decisión del usuario, 29-nov-2026: en git solo el último, best_m9.keras)
 /archivo/best_m8.keras

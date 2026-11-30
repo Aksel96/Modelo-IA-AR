@@ -6,5 +6,5 @@ local.properties
 *.iml
 captures/
 .cxx/
-# Imágenes de prueba del dataset (etapa 2): nunca se suben al repositorio
+# Imágenes de prueba del dataset (etapa 2, ya retiradas): nunca se suben al repositorio
 app/src/debug/assets/pruebas/

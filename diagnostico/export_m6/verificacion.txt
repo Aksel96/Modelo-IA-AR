@@ -7,12 +7,12 @@ Exportación a TFLite del Run 6 (modelo para la app) - verificación (25-nov-202
    python export_tflite.py --cuantizar                          -> salida/detector.tflite (3.18 MB) + salida/labels.txt
    (avisos CUDA_ERROR_OUT_OF_MEMORY al reservar memoria de GPU al inicio; sin efecto: la exportación terminó correctamente)
 
-2) Archivos para la app (copiados a archivo/ por Claude, SHA256 idénticos a salida/):
+2) Archivos para la app (copiados a archivo/ por el asistente de IA, SHA256 idénticos a salida/):
    archivo/detector_m6.tflite  SHA256 634d326066df46a40ff8b400882845f778b912a408cb0af6cbc78f7a9e2f399f  (3,180,240 bytes)
    archivo/labels_m6.txt       SHA256 0d1cd819d55fb29cf42a8ae4a55af79769ad74e69f6f7d69be6f2be7461edb85
    labels: fondo, boligrafo, laptop, libro, moneda, mouse (línea N = índice N de scores)
 
-3) Verificación (Claude, .venv de Windows: Python 3.10.11, TF 2.21.0, Keras 3.12.4, CPU; solo lectura):
+3) Verificación (el asistente de IA, .venv de Windows: Python 3.10.11, TF 2.21.0, Keras 3.12.4, CPU; solo lectura):
    APLICAR_EXIF=1 python -B diagnostico/export_m6/verificar_tflite.py
    - Entrada: [1, 256, 256, 3] float32
    - Salidas: StatefulPartitionedCall_1:1 [1, 2046, 6] float32 (scores) y StatefulPartitionedCall_1:0 [1, 2046, 4] float32 (boxes)

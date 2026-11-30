@@ -1,12 +1,12 @@
 # Bitácora de reentrenamiento: guía para tomar notas
 
-Sirve para ir anotando en borrador lo que se hace y por qué. Después se pasa a Claude para que lo redacte en limpio como reporte.
+Sirve para ir anotando en borrador lo que se hace y por qué. Después se pasa al asistente de IA para que lo redacte en limpio como reporte.
 
 **Cómo usarla**
 1. Copia este archivo (por ejemplo a `BITACORA_BORRADOR.md`) y rellena las secciones mientras trabajan.
 2. No hace falta redactar bien: sirven frases cortas, números y pegar salidas de consola. Lo importante es **anotar el dato en el momento**, con fecha.
 3. Lo que no sepas, déjalo como `[PENDIENTE]`. No lo inventes.
-4. Cuando tengas el borrador, pásalo completo. Claude lo ordena, une los números y redacta el texto.
+4. Cuando tengas el borrador, pásalo completo. El asistente de IA lo ordena, une los números y redacta el texto.
 
 > Regla: cada decisión se anota con su **razón** y su **resultado**. Un cambio sin resultado medido no sirve para el reporte.
 
@@ -162,7 +162,7 @@ Por ejecución, usando `salida/historial.csv` y `python evaluate.py`.
 | Nov 2026 | Ampliación a 6 anchors por celda (ratios 3:1 y 1:3), escala min 0.07 y Zoom/Crop en `data.py` | Solucionar las fallas de anclaje de bolígrafos y escala reducida de monedas | 2,046 anchors totales. val_loss cayó al mínimo histórico de 7.5415 |
 | Nov 2026 | Modificación de `.gitignore` para incluir `data/` completo | Permitir subir el dataset (imágenes y etiquetas) al repositorio para auditoría y análisis | Dataset versionado y listo para inspección |
 | 24-nov-2026 | E1: aplicar la orientación EXIF en el pipeline (propuesta A), bajo la bandera `APLICAR_EXIF` | Las etiquetas están en el marco de la imagen orientada y `decode_image` entrega píxeles sin rotar (§12) | Implementado y validado técnicamente (commit `dd21daa`). **Run 5: sin efecto en el mAP (0.055 → 0.055)**; la corrección es válida, pero no era la causa principal del AP ≈ 0 de moneda (§13.2) |
-| 24-nov-2026 | Archivado de Run 5 como `archivo/best_m5.keras` + `archivo/historial_m5.csv` + `archivo/evaluate_m5.txt` | Conservar los datos reproducibles de cada run (regla 9.4 de CLAUDE.md); el `best_m5.keras` anterior (copia de Run 4) se sobrescribió por indicación del usuario y sigue recuperable en el commit `794a049` | Ver §13.4 |
+| 24-nov-2026 | Archivado de Run 5 como `archivo/best_m5.keras` + `archivo/historial_m5.csv` + `archivo/evaluate_m5.txt` | Conservar los datos reproducibles de cada run (regla 9.4 de las reglas de trabajo del proyecto); el `best_m5.keras` anterior (copia de Run 4) se sobrescribió por indicación del usuario y sigue recuperable en el commit `794a049` | Ver §13.4 |
 
 ## 9. Problemas encontrados
 | Problema | Síntoma / mensaje de error | Causa | Solución |
@@ -261,7 +261,7 @@ Plan aprobado: experimentos controlados de un factor, conservando la arquitectur
 - **Precaución:** usar `APLICAR_EXIF=1` **tanto al entrenar como al evaluar** el modelo correspondiente. Evaluar con la bandera desactivada un modelo entrenado con EXIF (o al revés) usa un marco de entrada distinto y los resultados no son válidos. La bandera no se guarda con el modelo; por ahora no se añade infraestructura de configuración por run.
 
 ### 13.2 Run 5 (E1, EXIF activado): resultados
-Lo ejecutó el usuario en WSL2 el 24-nov-2026 (Python 3.14.4, TF 2.22.0rc1, Keras nightly, RTX 4060); Claude no lo ejecutó. Comandos: `APLICAR_EXIF=1 python train.py --epocas 150` y `APLICAR_EXIF=1 python evaluate.py --score 0.5`. **Único factor cambiado respecto a Run 4:** la orientación EXIF. Primer intento fallido por falta de Pillow en `.venv_wsl` (§9); el entrenamiento se lanzó de nuevo tras `pip install pillow`.
+Lo ejecutó el usuario en WSL2 el 24-nov-2026 (Python 3.14.4, TF 2.22.0rc1, Keras nightly, RTX 4060); el asistente de IA no lo ejecutó. Comandos: `APLICAR_EXIF=1 python train.py --epocas 150` y `APLICAR_EXIF=1 python evaluate.py --score 0.5`. **Único factor cambiado respecto a Run 4:** la orientación EXIF. Primer intento fallido por falta de Pillow en `.venv_wsl` (§9); el entrenamiento se lanzó de nuevo tras `pip install pillow`.
 
 **Fuentes (archivos de este repo):** `archivo/historial_m5.csv` (copia de `salida/historial.csv`, SHA256 `f64e50e5…1337b`), `archivo/evaluate_m5.txt` (transcrito de la salida pegada por el usuario) y `archivo/best_m5.keras` (SHA256 `0f092594775bc95980befcbee367046c91e7a0fdfcd9236506153607ead93526`, idéntico a `salida/best_model.keras`). Una limitación: el log de la consola no imprime el valor de `APLICAR_EXIF`; que estuvo activa se desprende del comando indicado por el usuario, no de la salida.
 
@@ -342,7 +342,7 @@ Lo ejecutó el usuario en WSL2 el 24-nov-2026 (Python 3.14.4, TF 2.22.0rc1, Kera
 - `archivo/historial_m5.csv` y `archivo/evaluate_m5.txt`: ver §13.2. Convención hacia delante: el sufijo `_mN` identifica el run (`best_mN.keras`, `historial_mN.csv`, `evaluate_mN.txt`); archivar antes de volver a entrenar, porque `train.py` sobrescribe `salida/best_model.keras` y `salida/historial.csv`.
 
 ### 13.5 Regla de trabajo
-Claude no ejecuta entrenamientos; los lanza el usuario manualmente desde WSL2 (ver `CLAUDE.md`, 9.7).
+El asistente de IA no ejecuta entrenamientos; los lanza el usuario manualmente desde WSL2 (regla 9.7 de las reglas de trabajo del proyecto).
 
 ## 14. Cambio de Pillow y diagnóstico posterior al Run 5 (24-nov-2026)
 Todo lo de esta sección es de **solo lectura** sobre el código y los datos: no se entrenó, no se cambió ningún componente del pipeline (anchors, zoom, resize, pérdida) y no se tocaron imágenes ni etiquetas. Scripts y salidas: `diagnostico/run5/`.
@@ -423,7 +423,7 @@ Ejecutado por el usuario el 24-nov-2026 (TF 2.22.0-rc1, GPU). Los `.txt` están 
 - **Asignación de anchors entre entornos — alerta:** la huella SHA256 de la asignación en WSL (TF 2.22.0-rc1) es `a2d37ede…fa913`, distinta de la de Windows (`5c99554a…09f1`). El hash redondea los offsets a 5 decimales, así que una diferencia de coma flotante podría bastar; **no está establecido** si cambia el conjunto de anchors positivos o las clases. `d1c_asignacion_npz.py` compara sin redondeo (§14.5). Mientras tanto, la coincidencia exacta de la `val_loss` de val (que depende de la asignación) en WSL con el historial sugiere que la asignación es coherente dentro de WSL.
 
 ### 14.8 Incidente: entrenamiento lanzado por error (24-nov-2026, ~12:43)
-- **Qué pasó:** al registrar §14.6 usé un heredoc de Bash sin comillas; el texto `` `python train.py --lr 3e-4` `` fue interpretado como sustitución de comandos y **se ejecutó `train.py --lr 3e-4` en Windows (CPU, sin `APLICAR_EXIF`)**. Fue un error mío y **contraviene la regla de no entrenar** (CLAUDE.md 9.7); no fue una decisión deliberada.
+- **Qué pasó:** al registrar §14.6 usé un heredoc de Bash sin comillas; el texto `` `python train.py --lr 3e-4` `` fue interpretado como sustitución de comandos y **se ejecutó `train.py --lr 3e-4` en Windows (CPU, sin `APLICAR_EXIF`)**. Fue un error mío y **contraviene la regla de no entrenar** (regla 9.7 de las reglas de trabajo del proyecto); no fue una decisión deliberada.
 - **Alcance:** el proceso corrió unos 2 minutos y terminó la época 1 (loss 10.1627, val_loss 10.7910, LR 3e-4); sobrescribió `salida/best_model.keras` y `salida/historial.csv` (el Run 5 original). Lo detuve con la herramienta de tareas (el bloqueo de permisos impidió terminar el proceso por otras vías).
 - **Reparación (verificada):** `salida/best_model.keras` y `salida/historial.csv` se restauraron desde `archivo/best_m5.keras` y `archivo/historial_m5.csv`, y sus SHA256 coinciden con los originales (`0f092594…93526` y `f64e50e5…1337b`). Ningún proceso Python quedó en ejecución. No se tocaron `data/`, `archivo/` ni el código; la época 1 del entrenamiento accidental **no es un resultado del proyecto** y no se usa.
 - **Medida:** los bloques de texto con comandos se escriben desde ahora con heredocs entrecomillados (`<<'EOF'`) o con la herramienta de escritura de archivos.
@@ -534,7 +534,7 @@ Cada checkpoint se recalibró con la bandera con la que se entrenó (`recalibrar
 - **Cota de ruido para decidir (provisional):** para checkpoints recalibrados con este procedimiento, tratar como no distinguibles las diferencias de mAP < ≈ 0.01 y de AP por clase < ≈ 0.02 (3 muestras por checkpoint; la cota por clase sigue sujeta a la incertidumbre de n=3 y al valor aislado de libro).
 
 ### 14.12 Preparación de E6b: momentum de BatchNorm del backbone 0.999 → 0.99 (24-nov-2026; autorizado preparar, **no entrenar**)
-**Estado:** cambios y tests hechos; **ningún entrenamiento ejecutado por Claude**. Los dos entrenamientos (E6b-EXIF = "Run 6", E6b-Legacy = "Run 7") los lanza el usuario en WSL2. Cuando haya resultados se registrarán aquí y en CLAUDE.md. Hipótesis a contrastar (no conclusión): con momentum 0.99 las estadísticas móviles convergen en ≈ 1 época (0.99^69 ≈ 0.5), la `val_loss` y la selección del mejor checkpoint serán fiables y el modelo en inferencia rendirá cerca de lo que hoy da la recalibración (≈ 0.28–0.30 de mAP) sin necesidad de recalibrar.
+**Estado:** cambios y tests hechos; **ningún entrenamiento ejecutado por el asistente de IA**. Los dos entrenamientos (E6b-EXIF = "Run 6", E6b-Legacy = "Run 7") los lanza el usuario en WSL2. Cuando haya resultados se registrarán aquí. Hipótesis a contrastar (no conclusión): con momentum 0.99 las estadísticas móviles convergen en ≈ 1 época (0.99^69 ≈ 0.5), la `val_loss` y la selección del mejor checkpoint serán fiables y el modelo en inferencia rendirá cerca de lo que hoy da la recalibración (≈ 0.28–0.30 de mAP) sin necesidad de recalibrar.
 
 **Cambios en el código (mínimos y reversibles)**
 - `config.py`: `BN_MOMENTUM_BACKBONE`, leído de la variable de entorno `BN_MOMENTUM_BACKBONE`; `None` si no se define (= 0.999 de Keras, **comportamiento legacy y de los Runs 1–5, sin cambios por defecto**); valor fuera de (0, 1) → `AssertionError`. Mismo patrón que `APLICAR_EXIF`.
@@ -563,7 +563,7 @@ Cada checkpoint se recalibró con la bandera con la que se entrenó (`recalibrar
 ### 14.13 Run 6 = E6b-EXIF: resultados (entrenado y evaluado por el usuario en WSL2, 24/25-nov-2026)
 **Configuración (impresa por `train.py`):** `APLICAR_EXIF=1 | BN_MOMENTUM_BACKBONE=0.99 | semilla=42 | batch=16 | lr=0.001`, GPU detectada. Comando: `APLICAR_EXIF=1 BN_MOMENTUM_BACKBONE=0.99 python train.py --epocas 150 --semilla 42`. Todo lo demás igual que el Run 5 (arquitectura, anchors, zoom, dataset y reparto, callbacks, paciencia 30).
 
-**Archivos:** `archivo/best_m6.keras` (SHA256 `24b06622f628b0a791b606072e74ea88185f8712d8ebbb1c3201708fb1b99d73`, idéntico a `salida/best_model.keras`), `archivo/historial_m6.csv` (108 épocas, idéntico a `salida/historial.csv`), `archivo/evaluate_m6.txt`, `archivo/best_m6_bnrecal.keras` (SHA256 `a8517b6f760d96b2005bd91d141bf9670e5ca83d12abad564e85294222239258`) + `.recal.json`, `archivo/evaluate_m6_bnrecal.txt`, `diagnostico/run5/e6b_cruzada.txt`. Hashes comprobados por Claude desde Windows.
+**Archivos:** `archivo/best_m6.keras` (SHA256 `24b06622f628b0a791b606072e74ea88185f8712d8ebbb1c3201708fb1b99d73`, idéntico a `salida/best_model.keras`), `archivo/historial_m6.csv` (108 épocas, idéntico a `salida/historial.csv`), `archivo/evaluate_m6.txt`, `archivo/best_m6_bnrecal.keras` (SHA256 `a8517b6f760d96b2005bd91d141bf9670e5ca83d12abad564e85294222239258`) + `.recal.json`, `archivo/evaluate_m6_bnrecal.txt`, `diagnostico/run5/e6b_cruzada.txt`. Hashes comprobados por el asistente de IA desde Windows.
 
 **Entrenamiento (`historial_m6.csv`):**
 - Mejor `val_loss` **1.9233 en la época 78**; parada por `EarlyStopping` en la época 108 (78 + 30). Run 5 (mismo marco EXIF, misma pérdida, mismo val): mejor 7.9220 en la época 8, parada en la 38.
@@ -596,7 +596,7 @@ Cada checkpoint se recalibró con la bandera con la que se entrenó (`recalibrar
 ### 14.14 Run 7 = E6b-Legacy y comparación final E6b (entrenado y evaluado por el usuario en WSL2, 25-nov-2026)
 **Configuración (impresa por `train.py`):** `APLICAR_EXIF=0 | BN_MOMENTUM_BACKBONE=0.99 | semilla=42 | batch=16 | lr=0.001`, GPU. Comando: `APLICAR_EXIF=0 BN_MOMENTUM_BACKBONE=0.99 python train.py --epocas 150 --semilla 42`. Idéntico al Run 6 salvo `APLICAR_EXIF` (y la variación no controlable de aumentos y GPU, §14.12).
 
-**Archivos:** `archivo/best_m7.keras` (SHA256 `86713516ebb688edda4d7eebea2236210db6a29fbc5417692385251727538375b`), `archivo/historial_m7.csv` (143 épocas), `archivo/evaluate_m7.txt` (marco EXIF=0), `archivo/best_m7_bnrecal.keras` (SHA256 `be80c8705366fee1972f2ffd50b22c1829dcd140861b0feb3282a6cbfbae2de9`) + `.recal.json` (recalibrado con `APLICAR_EXIF=0`), `archivo/evaluate_m7_bnrecal.txt`, `diagnostico/run5/e6b_cruzada.txt` (C1–C4). Hashes comprobados por Claude desde Windows (copias idénticas a `salida/`; `best_m6.keras` intacto).
+**Archivos:** `archivo/best_m7.keras` (SHA256 `86713516ebb688edda4d7eebea2236210db6a29fbc5417692385251727538375b`), `archivo/historial_m7.csv` (143 épocas), `archivo/evaluate_m7.txt` (marco EXIF=0), `archivo/best_m7_bnrecal.keras` (SHA256 `be80c8705366fee1972f2ffd50b22c1829dcd140861b0feb3282a6cbfbae2de9`) + `.recal.json` (recalibrado con `APLICAR_EXIF=0`), `archivo/evaluate_m7_bnrecal.txt`, `diagnostico/run5/e6b_cruzada.txt` (C1–C4). Hashes comprobados por el asistente de IA desde Windows (copias idénticas a `salida/`; `best_m6.keras` intacto).
 
 **Entrenamiento (`historial_m7.csv`):** mejor `val_loss` **2.6696 en la época 113**, parada en la 143 (113 + 30); baja sostenida sin divergencia, como el Run 6; LR 1e-3 hasta la época 33 y luego reducciones hasta 1e-6 (época 128). `loss` final ≈ 2.1–2.2 (Run 6: ≈ 1.4). La `val_loss` **no es comparable** con la del Run 6: con EXIF=0, 247 imágenes de train y val tienen cajas desalineadas con los píxeles, así que la pérdida mide otra cosa (hipótesis: esa contradicción explica la `loss` más alta).
 
@@ -636,7 +636,7 @@ Cada checkpoint se recalibró con la bandera con la que se entrenó (`recalibrar
 
 **Archivos entregables (copiados a `archivo/`, SHA256 idénticos a `salida/`):** `archivo/detector_m6.tflite` (SHA256 `634d326066df46a40ff8b400882845f778b912a408cb0af6cbc78f7a9e2f399f`, 3,180,240 bytes) y `archivo/labels_m6.txt` (`fondo, boligrafo, laptop, libro, moneda, mouse`; SHA256 `0d1cd819…edb85`).
 
-**Verificación (Claude, `.venv` de Windows con el intérprete TFLite; `diagnostico/export_m6/verificar_tflite.py`):**
+**Verificación (el asistente de IA, `.venv` de Windows con el intérprete TFLite; `diagnostico/export_m6/verificar_tflite.py`):**
 - Entrada `[1,256,256,3]` float32; salidas `[1,2046,6]` (scores) y `[1,2046,4]` (boxes), **en ese orden**: la app debe identificarlas por shape.
 - Frente al modelo Keras en las 313 imágenes de val: |Δ cajas| medio 0.00017 (máx 0.0069), |Δ scores| medio 0.00001 (máx 0.033); misma clase top-1 en el 99.997 % de los anchors.
 - **mAP@0.5 del `.tflite` = 0.877** (boli 0.552, laptop 0.995, libro 0.902, moneda 0.979, mouse 0.956; P 0.921, R 0.651), igual que el Keras: la cuantización dinámica no tiene coste medible.
@@ -881,7 +881,7 @@ print("loss final:", f[-1]["loss"], "| val_loss final:", f[-1]["val_loss"])
 EOF
 ```
 
-## Qué pasarle a Claude para el documento final
+## Qué pasarle al asistente de IA para el documento final
 1. Este borrador con las secciones rellenas.
 2. Las salidas de los comandos de arriba (pegadas o como archivos).
 3. A quién va dirigido el reporte (profesor, equipo, cliente) y la extensión que quieren.

@@ -1,7 +1,6 @@
 package com.detectorra.app
 
 import android.content.Context
-import android.graphics.Bitmap
 import org.json.JSONObject
 import org.tensorflow.lite.Interpreter
 import java.nio.ByteBuffer
@@ -46,7 +45,6 @@ class Detector(ctx: Context, val cfg: ConfigInferencia = ConfigInferencia.leer(c
     private val idxScores: Int
     private val nAnchors: Int
     private val entrada = ByteBuffer.allocateDirect(cfg.lado * cfg.lado * 3 * 4).order(ByteOrder.nativeOrder())
-    private val valores = FloatArray(cfg.lado * cfg.lado * 3)
 
     init {
         val bytes = ctx.assets.open(cfg.archivoModelo).use { it.readBytes() }
@@ -63,24 +61,13 @@ class Detector(ctx: Context, val cfg: ConfigInferencia = ConfigInferencia.leer(c
     private val salCajas by lazy { Array(1) { Array(nAnchors) { FloatArray(4) } } }
     private val salScores by lazy { Array(1) { Array(nAnchors) { FloatArray(etiquetas.size) } } }
 
-    /** Bitmap ya orientado (cualquier tamaño) -> tensor de entrada (redimensión idéntica a tf.image.resize). */
-    fun preprocesar(bmp: Bitmap) = cargarEntrada(redimensionarComoTF(bmp, cfg.lado, valores))
-
-    /** Arreglo ARGB ya orientado [w*h] -> tensor de entrada (misma redimensión que tf.image.resize). */
-    fun preprocesar(pix: IntArray, w: Int, h: Int) = cargarEntrada(redimensionarComoTF(pix, w, h, cfg.lado, valores))
-
-    /** Carga directamente un tensor [lado*lado*3] RGB en [0,1] (p. ej. el tensor exacto de Python). */
+    /** Carga un tensor [lado*lado*3] RGB en [0,1] (lo prepara CuadroYuv.aTensor desde el fotograma de cámara). */
     fun cargarEntrada(v: FloatArray) {
         require(v.size == cfg.lado * cfg.lado * 3)
         entrada.rewind(); entrada.asFloatBuffer().put(v); entrada.rewind()
     }
 
-    /** Copia del tensor de entrada actual (para diagnóstico). */
-    fun entradaActual(): FloatArray = FloatArray(cfg.lado * cfg.lado * 3).also {
-        entrada.rewind(); entrada.asFloatBuffer().get(it); entrada.rewind()
-    }
-
-    /** Ejecuta el modelo sobre el tensor preparado por [preprocesar]. */
+    /** Ejecuta el modelo sobre el tensor cargado con [cargarEntrada]. */
     fun inferir() {
         val salidas = hashMapOf<Int, Any>(idxCajas to salCajas, idxScores to salScores)
         interprete.runForMultipleInputsOutputs(arrayOf<Any>(entrada), salidas)
@@ -100,10 +87,6 @@ class Detector(ctx: Context, val cfg: ConfigInferencia = ConfigInferencia.leer(c
             elegidos.mapTo(res) { val b = cajas[it]; Deteccion(c, scores[it][c], b[0], b[1], b[2], b[3]) }
         }
         return res.sortedByDescending { it.score }.take(cfg.maxDetecciones)
-    }
-
-    fun detectar(bmp: Bitmap, umbral: Float = cfg.umbralScore): List<Deteccion> {
-        preprocesar(bmp); inferir(); return posprocesar(umbral)
     }
 
     override fun close() = interprete.close()

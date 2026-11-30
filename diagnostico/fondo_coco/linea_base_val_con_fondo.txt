@@ -1,5 +1,5 @@
 Línea base con la validación nueva (313 imágenes con objetos + 132 de fondo de COCO = 445) - 29-nov-2026
-Ejecutado por Claude en el .venv de Windows (CPU), APLICAR_EXIF=1, con evaluate.evaluar sin modificar
+Ejecutado por el asistente de IA en el .venv de Windows (CPU), APLICAR_EXIF=1, con evaluate.evaluar sin modificar
 (construir_ssd + load_weights; en el dataset anterior reproduce exactamente las cifras de WSL):
   APLICAR_EXIF=1 python -B diagnostico/export_m6/evaluar_m6_windows.py
   APLICAR_EXIF=1 python -B diagnostico/export_m8/evaluar_m8_windows.py

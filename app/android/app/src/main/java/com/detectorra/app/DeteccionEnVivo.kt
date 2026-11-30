@@ -5,7 +5,6 @@ import android.media.Image
 import android.os.SystemClock
 import com.google.ar.core.Coordinates2d
 import com.google.ar.core.Frame
-import org.json.JSONObject
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -37,8 +36,9 @@ class CuadroYuv(
     }
 
     /**
-     * Tensor del modelo directamente desde YUV: mismo resultado que aArgbGirado + redimensionarComoTF (los mismos
-     * 4 vecinos y pesos de tf.image.resize sobre la imagen girada), pero solo convierte los píxeles muestreados
+     * Tensor del modelo directamente desde YUV: mismo resultado que girar la imagen (aArgbGirado) y redimensionarla
+     * como tf.image.resize (bilineal, half-pixel centers, sin antialias; mismos 4 vecinos y pesos; verificado contra
+     * Python con diferencia 0 en las 4 rotaciones, etapa 3), pero solo convierte los píxeles muestreados
      * (≈ 4·lado² en vez de w·h). Devuelve el tamaño de la imagen girada.
      */
     fun aTensor(rot: Int, lado: Int, destino: FloatArray): Pair<Int, Int> {
@@ -104,10 +104,23 @@ class CuadroYuv(
     }
 }
 
-/** Resultado de una inferencia en vivo; las cajas están normalizadas en el marco GIRADO (como lo ve el usuario). */
-data class ResultadoVivo(
+/**
+ * Resultado de una inferencia en vivo; las cajas están normalizadas en el marco GIRADO (como lo ve el usuario).
+ * Conserva el fotograma de origen para poder guardarlo como evidencia (etapa 5).
+ */
+class ResultadoVivo(
     val dets: List<Deteccion>, val rot: Int, val anchoImg: Int, val altoImg: Int,
     val msConversion: Double, val msInferencia: Double, val msTotal: Double, val tFin: Long,
+    val cuadro: CuadroYuv,
+)
+
+/** Número de inferencias que se usan para las estadísticas de latencia (≈ 12–15 s a 7–8 FPS). */
+const val MAX_HISTORIAL = 100
+
+/** Estadísticas de latencia: (media, mediana, p95) en ms de conversión, inferencia y total; FPS medios de detección. */
+data class ResumenLatencias(
+    val n: Int, val conversion: Triple<Double, Double, Double>, val inferencia: Triple<Double, Double, Double>,
+    val total: Triple<Double, Double, Double>, val fps: Double,
 )
 
 /** Caja ya transformada a píxeles de la vista. */
@@ -123,9 +136,30 @@ class AnalizadorEnVivo(ctx: Context) : AutoCloseable {
     val ultimo = AtomicReference<ResultadoVivo?>(null)
     private val detector: Detector = Detector(ctx.applicationContext)
     val cfg get() = detector.cfg
+    val sha256Modelo get() = detector.sha256Modelo
     private val tensor = FloatArray(detector.cfg.lado * detector.cfg.lado * 3)
 
     fun libre(): Boolean = !ocupado.get()
+
+    // ---- Etapa 6 (3.10 B.6): estadísticas de latencia de las últimas inferencias.
+    private val historial = ArrayDeque<DoubleArray>()          // [conversión, inferencia, total] en ms
+    private val tiempos = ArrayDeque<Long>()                   // tFin de cada inferencia (para los FPS)
+
+    private fun registrar(conv: Double, inf: Double, total: Double, tFin: Long) = synchronized(historial) {
+        historial.addLast(doubleArrayOf(conv, inf, total)); tiempos.addLast(tFin)
+        while (historial.size > MAX_HISTORIAL) { historial.removeFirst(); tiempos.removeFirst() }
+    }
+
+    /** Media, mediana y percentil 95 de las últimas [MAX_HISTORIAL] inferencias; null si aún no hay ninguna. */
+    fun resumenLatencias(): ResumenLatencias? = synchronized(historial) {
+        if (historial.isEmpty()) return null
+        fun stats(i: Int): Triple<Double, Double, Double> {
+            val v = historial.map { it[i] }.sorted()
+            return Triple(v.average(), v[v.size / 2], v[((v.size - 1) * 0.95).toInt()])
+        }
+        val fps = if (tiempos.size >= 2) (tiempos.size - 1) * 1e9 / (tiempos.last() - tiempos.first()) else 0.0
+        ResumenLatencias(historial.size, stats(0), stats(1), stats(2), fps)
+    }
 
     fun enviar(cuadro: CuadroYuv, rot: Int): Boolean {
         if (!ocupado.compareAndSet(false, true)) return false
@@ -142,7 +176,8 @@ class AnalizadorEnVivo(ctx: Context) : AutoCloseable {
                 val dets = detector.posprocesar(detector.cfg.umbralMin)
                 val t3 = SystemClock.elapsedRealtimeNanos()
                 ultimo.set(ResultadoVivo(dets, rot, w, h, (t1 - t0) / 1e6, (t2 - t1) / 1e6,
-                    (t3 - cuadro.tCaptura) / 1e6, t3))
+                    (t3 - cuadro.tCaptura) / 1e6, t3, cuadro))
+                registrar((t1 - t0) / 1e6, (t2 - t1) / 1e6, (t3 - cuadro.tCaptura) / 1e6, t3)
             } finally {
                 ocupado.set(false)
             }
@@ -193,10 +228,4 @@ fun aVista(frame: Frame, res: ResultadoVivo, umbral: Float): List<CajaVista> {
         val xs = (0 until 4).map { sal[i * 8 + it * 2] }; val ys = (0 until 4).map { sal[i * 8 + it * 2 + 1] }
         CajaVista(d, xs.min(), ys.min(), xs.max(), ys.max())
     }
-}
-
-/** Nombres para mostrar (catálogo, por índice del modelo). */
-fun nombresCatalogo(ctx: Context): Map<Int, String> {
-    val arr = JSONObject(ctx.assets.open("catalogo.json").bufferedReader().readText()).getJSONArray("categorias")
-    return (0 until arr.length()).associate { arr.getJSONObject(it).let { c -> c.getInt("indice_modelo") to c.getString("nombre") } }
 }

@@ -6,7 +6,6 @@ composeBom = "2026.09.00"   # el de SceneView 4.74; 2026.11.01 exige compileSdk 
 activityCompose = "1.13.0"
 arsceneview = "4.74.0"
 litert = "2.4.0"
-exifinterface = "1.4.2"
 
 [libraries]
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
@@ -15,7 +14,6 @@ androidx-compose-material3 = { group = "androidx.compose.material3", name = "mat
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 arsceneview = { group = "io.github.sceneview", name = "arsceneview", version.ref = "arsceneview" }
 litert = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "litert" }
-androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
